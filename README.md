@@ -2,7 +2,7 @@
 
 Cyberpunk building paint palette randomizer. A static JavaScript page that generates five-colour paint schemes for cyberpunk buildings: two dark structural colours, one hardware accent and two lit neon colours. Every set gets a generated name, probable usage per swatch, hex and RGB values, and the closest Army Painter Warpaints Fanatic paints (including the fluorescent glow paints for the neon slots). You can rate sets and vote on individual swatches, and the generator learns from that feedback.
 
-Current version: **1.4.0**. The version shows next to the title in the page header.
+Current version: **1.6.0**. The version shows next to the title in the page header.
 
 ## Modes
 
@@ -14,7 +14,7 @@ Each mode learns from its own feedback only. The URL carries the mode (`&m=open`
 
 ## Essentials acrylic mixes
 
-Every swatch in every mode also shows a mixing recipe from Royal & Langnickel Essentials 120 ml acrylics (the RAA series, 38 colours), for when you are painting with craft-store tubes instead of Fanatic dropper bottles, for example "3 parts Titanium White + 1 part Primary Cyan". A recipe uses at most three tubes and a few parts each, with a small colour chip of the predicted mix and its ΔE from the target. Hover the recipe for the RAA codes, and Copy paint list includes them. Metallic targets tint the Essentials Silver or Gold, washes come with a thinning note, and fluorescents get the nearest daylight colour, since no ordinary mix glows. The checkbox under Generator mood hides the recipes.
+Every swatch in every mode also shows a mixing recipe from Royal & Langnickel Essentials 120 ml acrylics (44 colours: the 38 in the RAA series plus six more sold at Walmart), for when you are painting with craft-store tubes instead of Fanatic dropper bottles, for example "3 parts Titanium White + 1 part Primary Cyan". A recipe uses at most three tubes and a few parts each, with a small colour chip of the predicted mix and its ΔE from the target. Each tube name links to Walmart: 39 of the 44 tubes open their Walmart product page directly, and the rest (Burnt Umber, Raw Umber, Scarlet Lake, Cerulean Blue, Viridian) open a Walmart search for that Essentials 120 ml colour. To link a tube straight to its product page, add its page address as a `walmart` field on that tube in `data/essentials.json` (the short form `https://www.walmart.com/ip/<item number>` works, no tracking parameters needed). Hover a tube for its RAA code, and Copy paint list includes the codes. Metallic targets tint the Essentials Silver or Gold, washes come with a thinning note, and fluorescents get the nearest daylight colour, since no ordinary mix glows. The checkbox under Generator mood hides the recipes.
 
 The mixer uses a Kubelka-Munk paint mixing model with a tinting strength per tube, so strong pigments like phthalo blue and black behave closer to the real thing than a simple RGB blend. The tube colours and strengths in `data/essentials.json` are estimates from the pigment each colour is named after, so mix the ratio given, then adjust by eye. If you correct a tube or a paint hex, run `node scripts/build-mixes.mjs` from the repo root to rebuild `data/mixes.json`; until you do, the page works out any recipe whose target hex has changed on the fly, which is slower.
 
@@ -42,7 +42,7 @@ The URL always reflects the current set, for example `index.html?s=d-void-navy.d
 | `data/schemes.json` | Harmony rules for both modes |
 | `data/paints.json` | Warpaints Fanatic names, codes, families and approximate hex |
 | `data/names.json` | Word banks and patterns for set names, per mode |
-| `data/essentials.json` | Royal & Langnickel Essentials 120 ml tubes: RAA codes, names, approximate hex and tinting strength |
+| `data/essentials.json` | Royal & Langnickel Essentials 120 ml tubes: RAA codes (or Walmart item numbers for the six without one), names, approximate hex, tinting strength and Walmart links |
 | `data/mixes.json` | Precomputed Essentials recipes for every colour and paint (generated) |
 | `js/mix.js` | Paint mixing model and recipe search |
 | `scripts/build-mixes.mjs` | Rebuilds data/mixes.json |
@@ -69,6 +69,19 @@ To add colours, put them in `colors.json` with a new id and the right tone. Do n
 ## Version history
 
 Versioning is MAJOR.MINOR.PATCH: a new mode or feature bumps MINOR, a data or colour correction bumps PATCH. When releasing, change `VERSION` in `js/version.js`, update the current version line at the top of this README and add an entry here.
+
+### 1.6.0 (2026-12-13)
+
+- Added six Essentials 120 ml colours sold at Walmart to the mixer: Chrome Oxide Green, Light Olive Green, Neutral Gray, Ocean Green, Permanent Red and Blockout White. They have no published RAA code, so they are labelled with their Walmart item numbers.
+- Rebuilt all recipes: close matches up from 213 to 227 of 284, with the biggest gains on greys, pale neutrals and silvers.
+
+### 1.5.1 (2026-12-13)
+
+- Direct Walmart product links for 33 Essentials tubes, taken from Walmart's own colour list for the range.
+
+### 1.5.0 (2026-12-13)
+
+- Essentials tube names in recipes link to Walmart: direct product pages for Aqua and Raw Sienna, a search for that tube everywhere else.
 
 ### 1.4.0 (2026-12-13)
 

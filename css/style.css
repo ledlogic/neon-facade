@@ -65,6 +65,8 @@ body[data-mode="vehicle"] .swatches { grid-template-columns: repeat(auto-fill, m
 .mixrow { display: grid; grid-template-columns: 14px 1fr auto; column-gap: 8px; align-items: center; padding: 2px 6px; font-size: 13px; }
 .mixchips i { display: block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,.2); }
 .mixrow .de { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; }
+.mixtext a { color: var(--text); text-decoration: underline; text-decoration-color: #4a5068; text-underline-offset: 2px; }
+.mixtext a:hover { color: var(--cyan); text-decoration-color: var(--cyan); }
 .mixnote { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 .mixtoggle { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); margin-top: 8px; cursor: pointer; }
 body.hide-mix .mix { display: none; }

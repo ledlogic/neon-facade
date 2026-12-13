@@ -1,133 +1,151 @@
 {
  "brand": "Royal & Langnickel Essentials acrylic, 120 ml (RAA series)",
- "source": "Colour names and RAA codes from the Royal & Langnickel RAA 120 mL product page. Hex values and tinting strengths are estimates from the usual pigments for each colour name, so treat recipes as a starting ratio and adjust by eye.",
- "note": "strength is relative tinting strength used by the mixer (phthalos and black are strong, pale and yellow tubes weak). kind metallic tubes are only used to mix metallic targets.",
+ "source": "Colour names and RAA codes from the Royal & Langnickel RAA 120 mL product page. Hex values and tinting strengths are estimates from the usual pigments for each colour name, so treat recipes as a starting ratio and adjust by eye. Chrome Oxide Green, Light Olive Green, Neutral Gray, Ocean Green, Permanent Red and Blockout White are sold as Essentials 120 ml at Walmart but have no published RAA code, so their code is their Walmart item number.",
+ "note": "strength is relative tinting strength used by the mixer (phthalos and black are strong, pale and yellow tubes weak). kind metallic tubes are only used to mix metallic targets. Tube names link to Walmart: a tube with a walmart field goes straight to that product page, every other tube runs a Walmart search built from linkQuery.",
  "tubes": [
   {
    "code": "RAA-101",
    "name": "Burnt Sienna",
    "hex": "#8a3c1e",
    "strength": 1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410684"
   },
   {
    "code": "RAA-102",
    "name": "Yellow Ochre",
    "hex": "#c8902a",
    "strength": 1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410685"
   },
   {
    "code": "RAA-103",
    "name": "Cobalt Blue",
    "hex": "#1f48a8",
    "strength": 1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410686"
   },
   {
    "code": "RAA-104",
    "name": "Dark Green",
    "hex": "#1f4a2c",
    "strength": 1.2,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410687"
   },
   {
    "code": "RAA-105",
    "name": "Raw Sienna",
    "hex": "#b0662a",
    "strength": 1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410689"
   },
   {
    "code": "RAA-106",
    "name": "Lemon Yellow",
    "hex": "#f5e52a",
    "strength": 0.8,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410690"
   },
   {
    "code": "RAA-107",
    "name": "Primary Yellow",
    "hex": "#f8d81c",
    "strength": 0.9,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410691"
   },
   {
    "code": "RAA-108",
    "name": "Cadmium Yellow",
    "hex": "#f6c11a",
    "strength": 1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410692"
   },
   {
    "code": "RAA-109",
    "name": "Cadmium Orange",
    "hex": "#f0781e",
    "strength": 1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410693"
   },
   {
    "code": "RAA-110",
    "name": "Cadmium Red",
    "hex": "#d4291f",
    "strength": 1.2,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410696"
   },
   {
    "code": "RAA-111",
    "name": "Naphthol Carmine",
    "hex": "#a8152c",
    "strength": 1.4,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410697"
   },
   {
    "code": "RAA-112",
    "name": "Phthalocyanine Blue",
    "hex": "#0d2a6e",
    "strength": 3,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410698"
   },
   {
    "code": "RAA-113",
    "name": "Primary Cyan",
    "hex": "#009fd8",
    "strength": 1.6,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410699"
   },
   {
    "code": "RAA-114",
    "name": "Dark Ultramarine",
    "hex": "#1a1f78",
    "strength": 1.3,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410700"
   },
   {
    "code": "RAA-115",
    "name": "Dark Cobalt Violet",
    "hex": "#4a2066",
    "strength": 1.2,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410701"
   },
   {
    "code": "RAA-116",
    "name": "Phthalocyanine Emerald Green",
    "hex": "#00654a",
    "strength": 2.5,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/183108986"
   },
   {
    "code": "RAA-117",
    "name": "Cadmium Green",
    "hex": "#2f8a3a",
    "strength": 1.1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410703"
   },
   {
    "code": "RAA-118",
    "name": "Naples Yellow",
    "hex": "#f0d08c",
    "strength": 0.8,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410704"
   },
   {
    "code": "RAA-119",
@@ -141,28 +159,32 @@
    "name": "Mars Black",
    "hex": "#121212",
    "strength": 1.0,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410706"
   },
   {
    "code": "RAA-121",
    "name": "Titanium White",
    "hex": "#f7f7f4",
    "strength": 1.3,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410707"
   },
   {
    "code": "RAA-122",
    "name": "Primary Magenta II",
    "hex": "#d4157a",
    "strength": 1.6,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410708"
   },
   {
    "code": "RAA-123",
    "name": "Venetian Red",
    "hex": "#8e2c22",
    "strength": 1.2,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410709"
   },
   {
    "code": "RAA-136",
@@ -176,21 +198,24 @@
    "name": "Silver",
    "hex": "#b8babc",
    "strength": 1,
-   "kind": "metallic"
+   "kind": "metallic",
+   "walmart": "https://www.walmart.com/ip/24410711"
   },
   {
    "code": "RAA-141",
    "name": "Gold",
    "hex": "#c49a3a",
    "strength": 1,
-   "kind": "metallic"
+   "kind": "metallic",
+   "walmart": "https://www.walmart.com/ip/24410712"
   },
   {
    "code": "RAA-142",
    "name": "Payne's Gray",
    "hex": "#2a333e",
    "strength": 1.2,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410713"
   },
   {
    "code": "RAA-143",
@@ -211,7 +236,8 @@
    "name": "Violet",
    "hex": "#5a2a8a",
    "strength": 1.3,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410667"
   },
   {
    "code": "RAA-146",
@@ -225,49 +251,112 @@
    "name": "Light Blue",
    "hex": "#8ec8ea",
    "strength": 0.8,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410674"
   },
   {
    "code": "RAA-148",
    "name": "Bright Yellow Green",
    "hex": "#a8d82a",
    "strength": 0.9,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410675"
   },
   {
    "code": "RAA-149",
    "name": "Bright Purple",
    "hex": "#8a3ab0",
    "strength": 1.2,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410676"
   },
   {
    "code": "RAA-150",
    "name": "Aqua",
    "hex": "#2ac0c0",
    "strength": 1.1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410677"
   },
   {
    "code": "RAA-151",
    "name": "Magenta",
    "hex": "#c0207a",
    "strength": 1.4,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/24410683"
   },
   {
    "code": "RAA-152",
    "name": "Brown",
    "hex": "#5e3a22",
    "strength": 1.1,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/463743961"
   },
   {
    "code": "RAA-153",
    "name": "Complexion Pink",
    "hex": "#f0c0a8",
    "strength": 0.8,
-   "kind": "standard"
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/347937621"
+  },
+  {
+   "code": "Walmart 2019579140",
+   "name": "Chrome Oxide Green",
+   "hex": "#4e7a46",
+   "strength": 1.0,
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/2019579140",
+   "raa": false
+  },
+  {
+   "code": "Walmart 2844444671",
+   "name": "Light Olive Green",
+   "hex": "#8a8a3a",
+   "strength": 1.0,
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/2844444671",
+   "raa": false
+  },
+  {
+   "code": "Walmart 2857846653",
+   "name": "Neutral Gray",
+   "hex": "#808080",
+   "strength": 1.0,
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/2857846653",
+   "raa": false
+  },
+  {
+   "code": "Walmart 2447129001",
+   "name": "Ocean Green",
+   "hex": "#2f8a78",
+   "strength": 1.2,
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/2447129001",
+   "raa": false
+  },
+  {
+   "code": "Walmart 2958216239",
+   "name": "Permanent Red",
+   "hex": "#c8201e",
+   "strength": 1.2,
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/2958216239",
+   "raa": false
+  },
+  {
+   "code": "Walmart 5258440595",
+   "name": "Blockout White",
+   "hex": "#f4f4f0",
+   "strength": 1.5,
+   "kind": "standard",
+   "walmart": "https://www.walmart.com/ip/5258440595",
+   "raa": false
   }
- ]
+ ],
+ "linkTemplate": "https://www.walmart.com/search?q={query}",
+ "linkQuery": "Royal Langnickel Essentials 120ml acrylic {name}"
 }

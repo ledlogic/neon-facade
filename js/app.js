@@ -8,7 +8,7 @@ const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let D, committed = [], model, current = null;
-let tubes = [], tubeByCode = {}, storedMixes = {};
+let tubes = [], tubeByCode = {}, storedMixes = {}, essMeta = {};
 const liveMixes = new Map();
 const MIX_PREF = 'neonfacade.showMix';
 let mode = 'cyber';
@@ -73,6 +73,7 @@ async function init() {
       getJSON('feedback', { entries: [] }), getJSON('essentials', { tubes: [] }), getJSON('mixes', { mixes: {} }),
     ]);
     tubes = prepareTubes(ess);
+    essMeta = ess;
     tubeByCode = Object.fromEntries(tubes.map(t => [t.code, t]));
     storedMixes = mixes.mixes || {};
     D = prepare({ paints, colors, roles, schemes, names });
@@ -169,6 +170,24 @@ function mixFor(c) {
   return liveMixes.get(c.id + c.hex);
 }
 
+function tubeLink(t) {
+  if (t.walmart) return t.walmart;
+  if (!essMeta.linkTemplate) return null;
+  const q = (essMeta.linkQuery || '{name}').replace('{name}', t.name).replace('{code}', t.code);
+  return essMeta.linkTemplate.replace('{query}', encodeURIComponent(q).replace(/%20/g, '+'));
+}
+
+function recipeHTML(m) {
+  const link = t => {
+    const href = tubeLink(t);
+    const name = esc(t.name);
+    return href ? `<a href="${href}" target="_blank" rel="noopener" title="${esc(t.raa === false ? t.code.replace('Walmart ', 'Walmart item ') : t.code + ' at Walmart')}">${name}</a>` : name;
+  };
+  const items = m.items.slice().sort((a, b) => b[1] - a[1]);
+  if (items.length === 1) return `${link(items[0][0])}, straight from the tube`;
+  return items.map(([t, p]) => `${p} ${p === 1 ? 'part' : 'parts'} ${link(t)}`).join(' + ');
+}
+
 function mixHTML(c) {
   const m = mixFor(c);
   if (!m) return '';
@@ -176,7 +195,7 @@ function mixHTML(c) {
   const codes = m.items.map(([t, p]) => `${t.name} ${t.code}`).join(', ');
   return `<div class="mix"><p class="opt-label">Essentials acrylic mix</p>
       <div class="mixrow" title="${esc(codes)}"><span class="mixchips"><i style="background:${m.hex}"></i></span>
-      <span class="mixtext">${esc(recipeText(m))}</span><span class="de q${mixQuality(m.dE)}">ΔE ${m.dE.toFixed(1)}</span></div>
+      <span class="mixtext">${recipeHTML(m)}</span><span class="de q${mixQuality(m.dE)}">ΔE ${m.dE.toFixed(1)}</span></div>
       ${note ? `<p class="mixnote">${esc(note)}</p>` : ''}</div>`;
 }
 
