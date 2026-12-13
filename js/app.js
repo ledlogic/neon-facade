@@ -1,4 +1,5 @@
 import { prepare, buildModel, generate, scorePalette, generateOpen, scoreOpen, openPool, nameFor, matchQuality, modeOf } from './generator.js';
+import { VERSION } from './version.js';
 import { generateVehicle, scoreVehicle, vehiclePool, slotSpec } from './vehicle.js';
 
 const STORE = 'neonfacade.feedback.v1';
@@ -57,6 +58,7 @@ async function getJSON(name, fallback) {
 }
 
 async function init() {
+  $('#version').textContent = `v${VERSION}`;
   try {
     const [paints, colors, roles, schemes, names, fb] = await Promise.all([
       getJSON('paints'), getJSON('colors'), getJSON('roles'), getJSON('schemes'), getJSON('names'),

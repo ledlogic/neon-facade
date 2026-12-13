@@ -2,6 +2,8 @@
 
 Cyberpunk building paint palette randomizer. A static JavaScript page that generates five-colour paint schemes for cyberpunk buildings: two dark structural colours, one hardware accent and two lit neon colours. Every set gets a generated name, probable usage per swatch, hex and RGB values, and the closest Army Painter Warpaints Fanatic paints (including the fluorescent glow paints for the neon slots). You can rate sets and vote on individual swatches, and the generator learns from that feedback.
 
+Current version: **1.3.0**. The version shows next to the title in the page header.
+
 ## Modes
 
 The switch in the header picks between two generators. Cyberpunk is the original: a curated library of dark, hardware and neon colours, each matched to the nearest Fanatic paints. Any Warpaints is for everything else, minis, terrain, vehicles, any genre. It builds a classic five-paint scheme straight from the whole Fanatic range (every paint except washes, varnishes and mediums): Base, a Shade and Highlight from the base's own triad where possible, a Secondary chosen by the harmony scheme, and an Accent that can be any paint including metallics, fluorescents and effects. Its schemes are complementary, split complementary, triadic, analogous with a pop, monochrome and metal, and muted with a pop. Swatches in this mode show the paint itself plus its two closest alternatives, and set names use a non-cyberpunk word bank.
@@ -25,6 +27,7 @@ The URL always reflects the current set, for example `index.html?s=d-void-navy.d
 | `index.html` | Page shell |
 | `css/style.css` | Styling |
 | `js/color.js` | sRGB, CIELAB, LCh, CIEDE2000 ΔE, mixing, seeded RNG |
+| `js/version.js` | The app version shown in the header |
 | `js/vehicle.js` | Vehicle mode: slot rules, scoring and generation |
 | `js/generator.js` | Pure logic: paint matching, scoring, generation, learning, naming (no DOM, testable in node) |
 | `js/app.js` | UI, URL handling, feedback storage |
@@ -52,3 +55,38 @@ Feedback is saved in the browser's localStorage. Use Export feedback.json and co
 The paint names and codes come from the Warpaints Fanatic range, but The Army Painter does not publish hex values, so the hex numbers in `paints.json` are estimates. Correct them against real bottles or swatch cards when you have them, every match improves immediately. The hues of Plasma Coil Glow (blue) and Power Node Glow (rose) are confirmed; Data System Glow, Lens Flare Glow and Radiation Glow are guesses and are flagged with a `?` on the page until you confirm them. Paint links go to the Army Painter site search for the product code.
 
 To add colours, put them in `colors.json` with a new id and the right tone. Do not rename ids that already have feedback, or that feedback stops applying.
+
+## Version history
+
+Versioning is MAJOR.MINOR.PATCH: a new mode or feature bumps MINOR, a data or colour correction bumps PATCH. When releasing, change `VERSION` in `js/version.js`, update the current version line at the top of this README and add an entry here.
+
+### 1.3.0 (2026-12-13)
+
+- Added Vehicles mode: seven slots (body panels, trim and stripe, chassis and metal, windshield and glass, lights, panel lines and gaps, weathering), each with a technique description.
+- Six vehicle styles with style-specific tips: street car, military, racing livery, wasteland wreck, sci-fi transport, utility and hazard.
+- Added the 17 Fanatic washes (Dark Tone through Dark Skin Shade), used by Vehicles mode for panel lines and grime.
+- Version number shown in the header.
+
+### 1.2.2 (2026-11-21)
+
+- Lens Flare Glow recalibrated to #EFDF1B from a photo of the bottle.
+
+### 1.2.1 (2026-11-10)
+
+- Lens Flare Glow corrected from orange to fluorescent yellow.
+
+### 1.2.0 (2026-11-05)
+
+- Added Any Warpaints mode: base, shade, highlight, secondary and accent built from the whole Fanatic range, with six harmony schemes and its own name bank.
+- Added the remaining 54 Fanatic paints (skin tones, bone, khaki and ochre neutrals, extra greens, effects and metallics), 193 in total.
+- Each mode learns from its own feedback, and links carry the mode.
+
+### 1.1.0 (2026-11-05)
+
+- Doubled the cyberpunk colour library from 37 to 74 colours.
+- Removed the building preview, the page shows only the palette swatches.
+- Page description set to "Cyberpunk building paint palette randomizer".
+
+### 1.0.0 (2026-11-04)
+
+- First release: five-colour cyberpunk building palettes (facade, structure, hardware, two neons) matched to Warpaints Fanatic, with generated set names, locks, rerolls, shareable URLs, star ratings and per-swatch votes that tune the generator, and feedback export and import.
