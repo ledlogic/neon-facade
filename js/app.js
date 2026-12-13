@@ -1,5 +1,6 @@
 import { prepare, buildModel, generate, scorePalette, generateOpen, scoreOpen, openPool, nameFor, matchQuality, modeOf } from './generator.js';
 import { VERSION } from './version.js';
+import { prepareTubes, findMix, recipeText, mixNote, mixQuality } from './mix.js';
 import { generateVehicle, scoreVehicle, vehiclePool, slotSpec } from './vehicle.js';
 
 const STORE = 'neonfacade.feedback.v1';
@@ -7,6 +8,9 @@ const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let D, committed = [], model, current = null;
+let tubes = [], tubeByCode = {}, storedMixes = {};
+const liveMixes = new Map();
+const MIX_PREF = 'neonfacade.showMix';
 let mode = 'cyber';
 const MODES = {
   cyber: { label: 'Cyberpunk', sub: 'Cyberpunk building palettes, matched to Warpaints Fanatic' },
@@ -59,11 +63,18 @@ async function getJSON(name, fallback) {
 
 async function init() {
   $('#version').textContent = `v${VERSION}`;
+  let showMix = true;
+  try { showMix = localStorage.getItem(MIX_PREF) !== 'off'; } catch {}
+  $('#showMix').checked = showMix;
+  document.body.classList.toggle('hide-mix', !showMix);
   try {
-    const [paints, colors, roles, schemes, names, fb] = await Promise.all([
+    const [paints, colors, roles, schemes, names, fb, ess, mixes] = await Promise.all([
       getJSON('paints'), getJSON('colors'), getJSON('roles'), getJSON('schemes'), getJSON('names'),
-      getJSON('feedback', { entries: [] }),
+      getJSON('feedback', { entries: [] }), getJSON('essentials', { tubes: [] }), getJSON('mixes', { mixes: {} }),
     ]);
+    tubes = prepareTubes(ess);
+    tubeByCode = Object.fromEntries(tubes.map(t => [t.code, t]));
+    storedMixes = mixes.mixes || {};
     D = prepare({ paints, colors, roles, schemes, names });
     committed = fb.entries || [];
   } catch (e) {
@@ -147,6 +158,28 @@ function setMode(m, regen = true) {
   if (regen) regenerate(true);
 }
 
+// ---------- Essentials mixes ----------
+function mixFor(c) {
+  if (!tubes.length) return null;
+  const s = storedMixes[c.id];
+  if (s && s.hex.toLowerCase() === c.hex.toLowerCase() && s.items.every(([code]) => tubeByCode[code])) {
+    return { items: s.items.map(([code, p]) => [tubeByCode[code], p]), hex: s.mix, dE: s.dE };
+  }
+  if (!liveMixes.has(c.id + c.hex)) liveMixes.set(c.id + c.hex, findMix(c, tubes));
+  return liveMixes.get(c.id + c.hex);
+}
+
+function mixHTML(c) {
+  const m = mixFor(c);
+  if (!m) return '';
+  const note = mixNote(c, m);
+  const codes = m.items.map(([t, p]) => `${t.name} ${t.code}`).join(', ');
+  return `<div class="mix"><p class="opt-label">Essentials acrylic mix</p>
+      <div class="mixrow" title="${esc(codes)}"><span class="mixchips"><i style="background:${m.hex}"></i></span>
+      <span class="mixtext">${esc(recipeText(m))}</span><span class="de q${mixQuality(m.dE)}">ΔE ${m.dE.toFixed(1)}</span></div>
+      ${note ? `<p class="mixnote">${esc(note)}</p>` : ''}</div>`;
+}
+
 // ---------- rendering ----------
 function paintRow(m, exact = false) {
   const q = exact ? { tier: 1, label: 'This paint' } : matchQuality(m.dE);
@@ -186,6 +219,7 @@ function swatchHTML(c, role, slot) {
       <p class="usage">${esc(role.usage)}</p>
       ${tip ? `<p class="tip">${esc(tip)}</p>` : ''}
       ${openSwatchBody(c)}
+      ${mixHTML(c)}
       ${tools}
     </div></article>`;
   }
@@ -199,6 +233,7 @@ function swatchHTML(c, role, slot) {
       <p class="usage">${esc(role.usage)}</p>
       <dl class="vals"><dt>HEX</dt><dd>${c.hex.toUpperCase()}</dd><dt>RGB</dt><dd>${c.rgb.join(', ')}</dd></dl>
       <div class="paints"><p class="opt-label">Warpaints Fanatic</p>${m.best.map(x => paintRow(x)).join('')}${extra}</div>
+      ${mixHTML(c)}
       ${tools}
     </div></article>`;
 }
@@ -303,6 +338,8 @@ function paintList() {
     current.ids.forEach((id, i) => {
       const c = D.byId[id];
       lines.push(`${roles()[i].label}: Warpaints Fanatic ${c.kind === 'wash' ? 'Wash ' : ''}${c.name} (${c.code}) ${c.hex.toUpperCase()}`);
+      const mx = mixFor(c);
+      if (mx) lines.push(`  Essentials mix: ${recipeText(mx, true)} (ΔE ${mx.dE.toFixed(1)})`);
     });
     return lines.join('\n');
   }
@@ -311,6 +348,8 @@ function paintList() {
     let line = `${D.roles[i].label}: ${c.name} ${c.hex.toUpperCase()} -> Warpaints Fanatic ${m.paint.name} (${m.paint.code}, ΔE ${m.dE.toFixed(1)})`;
     if (D.roles[i].tone === 'lit' && c.matches.fluoro && c.matches.fluoro.dE < 30) line += `, glow: ${c.matches.fluoro.paint.name} (${c.matches.fluoro.paint.code})`;
     lines.push(line);
+    const mx = mixFor(c);
+    if (mx) lines.push(`  Essentials mix: ${recipeText(mx, true)} (ΔE ${mx.dE.toFixed(1)})`);
   });
   return lines.join('\n');
 }
@@ -331,6 +370,10 @@ function bind() {
     if (confirm('Clear the feedback stored in this browser? Export first if you want to keep it.')) {
       saveLocal([]); rebuildModel(); renderLearned(); renderHistory(); toast('Local feedback cleared');
     }
+  });
+  $('#showMix').addEventListener('change', e => {
+    document.body.classList.toggle('hide-mix', !e.target.checked);
+    try { localStorage.setItem(MIX_PREF, e.target.checked ? 'on' : 'off'); } catch {}
   });
   $('#temp').addEventListener('input', e => { $('#tempVal').textContent = (+e.target.value).toFixed(1); });
 

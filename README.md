@@ -2,7 +2,7 @@
 
 Cyberpunk building paint palette randomizer. A static JavaScript page that generates five-colour paint schemes for cyberpunk buildings: two dark structural colours, one hardware accent and two lit neon colours. Every set gets a generated name, probable usage per swatch, hex and RGB values, and the closest Army Painter Warpaints Fanatic paints (including the fluorescent glow paints for the neon slots). You can rate sets and vote on individual swatches, and the generator learns from that feedback.
 
-Current version: **1.3.0**. The version shows next to the title in the page header.
+Current version: **1.4.0**. The version shows next to the title in the page header.
 
 ## Modes
 
@@ -11,6 +11,12 @@ The switch in the header picks between two generators. Cyberpunk is the original
 Vehicles builds seven-paint schemes for cars, trucks, tanks and ships, again straight from the Fanatic range, now including the 17 Fanatic washes: Body panels, Trim and stripe, Chassis and metal, Windshield and glass, Lights, Panel lines and gaps (usually a wash for pin-washing the recesses) and Weathering (rust, dirt, mud or oil, from the washes and Effects paints). Every slot carries a short technique description, and the six vehicle styles (street car, military, racing livery, wasteland wreck, sci-fi transport, utility and hazard) add style-specific tips. Each slot's colour rules live in `roles.json` (`vehicleRoles[].spec`) and each style overrides them per slot in `schemes.json` (`vehicleSchemes[].slots`), so you can retune a style without touching code. Wash hex values are an estimate of how the wash looks pooled on a light base.
 
 Each mode learns from its own feedback only. The URL carries the mode (`&m=open` or `&m=vehicle`), so shared links open in the right one.
+
+## Essentials acrylic mixes
+
+Every swatch in every mode also shows a mixing recipe from Royal & Langnickel Essentials 120 ml acrylics (the RAA series, 38 colours), for when you are painting with craft-store tubes instead of Fanatic dropper bottles, for example "3 parts Titanium White + 1 part Primary Cyan". A recipe uses at most three tubes and a few parts each, with a small colour chip of the predicted mix and its ΔE from the target. Hover the recipe for the RAA codes, and Copy paint list includes them. Metallic targets tint the Essentials Silver or Gold, washes come with a thinning note, and fluorescents get the nearest daylight colour, since no ordinary mix glows. The checkbox under Generator mood hides the recipes.
+
+The mixer uses a Kubelka-Munk paint mixing model with a tinting strength per tube, so strong pigments like phthalo blue and black behave closer to the real thing than a simple RGB blend. The tube colours and strengths in `data/essentials.json` are estimates from the pigment each colour is named after, so mix the ratio given, then adjust by eye. If you correct a tube or a paint hex, run `node scripts/build-mixes.mjs` from the repo root to rebuild `data/mixes.json`; until you do, the page works out any recipe whose target hex has changed on the fly, which is slower.
 
 ## Running it
 
@@ -36,6 +42,10 @@ The URL always reflects the current set, for example `index.html?s=d-void-navy.d
 | `data/schemes.json` | Harmony rules for both modes |
 | `data/paints.json` | Warpaints Fanatic names, codes, families and approximate hex |
 | `data/names.json` | Word banks and patterns for set names, per mode |
+| `data/essentials.json` | Royal & Langnickel Essentials 120 ml tubes: RAA codes, names, approximate hex and tinting strength |
+| `data/mixes.json` | Precomputed Essentials recipes for every colour and paint (generated) |
+| `js/mix.js` | Paint mixing model and recipe search |
+| `scripts/build-mixes.mjs` | Rebuilds data/mixes.json |
 | `data/feedback.json` | Committed feedback that ships with the site |
 
 ## How generation works
@@ -59,6 +69,11 @@ To add colours, put them in `colors.json` with a new id and the right tone. Do n
 ## Version history
 
 Versioning is MAJOR.MINOR.PATCH: a new mode or feature bumps MINOR, a data or colour correction bumps PATCH. When releasing, change `VERSION` in `js/version.js`, update the current version line at the top of this README and add an entry here.
+
+### 1.4.0 (2026-12-13)
+
+- Added Royal & Langnickel Essentials 120 ml acrylic mixing recipes to every swatch in all three modes, with predicted mix colour, ΔE, RAA codes in Copy paint list and a toggle to hide them.
+- Added the Essentials tube range (38 colours), the paint mixing model and a script that precomputes recipes.
 
 ### 1.3.0 (2026-12-13)
 
