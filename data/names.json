@@ -1,5 +1,5 @@
 {
-  "note": "Word banks for set names. hue words key off the primary neon's hue family, mood words key off the facade. Names are deterministic: the same five colours always get the same name. The open block is used by the Any Warpaints mode (hue from the base, mood from the secondary).",
+  "note": "Word banks for set names. hue words key off the primary neon's hue family, mood words key off the facade. Names are deterministic: the same five colours always get the same name. The open block is used by the Any Warpaints mode (hue from the base, mood from the secondary). The vehicle block is used by Vehicle mode (hue from the body, mood from the weathering).",
   "patterns": [
     "{place} {noun}",
     "{hue} {noun}",
@@ -315,6 +315,151 @@
         "Woodland",
         "Spring",
         "Wild"
+      ]
+    }
+  },
+  "vehicle": {
+    "patterns": [
+      "{place} {noun}",
+      "{hue} {noun}",
+      "{mood} {hue}",
+      "{hue} {noun}",
+      "{mood} {noun}",
+      "{noun} from {place}",
+      "{place} {hue}"
+    ],
+    "places": [
+      "Route 9",
+      "the Salt Flats",
+      "the Dust Bowl",
+      "Motor City",
+      "the Interstate",
+      "Highway 61",
+      "the Badlands",
+      "Pit Lane",
+      "Depot 4",
+      "the Causeway",
+      "Junction 12",
+      "the Docks",
+      "Red Rock",
+      "the Motor Pool"
+    ],
+    "nouns": [
+      "Interceptor",
+      "Runner",
+      "Hauler",
+      "Rig",
+      "Special",
+      "Coupe",
+      "Transporter",
+      "Crawler",
+      "Wagon",
+      "Patrol",
+      "Express",
+      "Raider",
+      "Courier",
+      "Tanker",
+      "Roadster",
+      "Dozer"
+    ],
+    "hueWords": {
+      "magenta": [
+        "Candy",
+        "Flamingo",
+        "Cherry Cola"
+      ],
+      "red": [
+        "Redline",
+        "Rosso",
+        "Firebird"
+      ],
+      "orange": [
+        "Tangerine",
+        "Burnt Orange",
+        "Sunset"
+      ],
+      "yellow": [
+        "Taxi",
+        "Bumblebee",
+        "Hazard"
+      ],
+      "lime": [
+        "Lime Rock",
+        "Kryptonite",
+        "Acid"
+      ],
+      "green": [
+        "Racing Green",
+        "Olive",
+        "Jungle"
+      ],
+      "aqua": [
+        "Seafoam",
+        "Surf",
+        "Lagoon"
+      ],
+      "cyan": [
+        "Arctic",
+        "Gulf",
+        "Ice"
+      ],
+      "blue": [
+        "Cobalt",
+        "Petrol Blue",
+        "Midnight"
+      ],
+      "violet": [
+        "Plum Crazy",
+        "Grape",
+        "Royal"
+      ],
+      "white": [
+        "Gunmetal",
+        "Primer",
+        "Silver",
+        "Bone"
+      ]
+    },
+    "moodWords": {
+      "neutral": [
+        "Dusty",
+        "Stock",
+        "Primer"
+      ],
+      "blue": [
+        "Night",
+        "Cold Start",
+        "Rain-slick"
+      ],
+      "violet": [
+        "Lowrider",
+        "Custom",
+        "Neon"
+      ],
+      "teal": [
+        "Salt-bitten",
+        "Coastal",
+        "Harbor"
+      ],
+      "red": [
+        "Rusted",
+        "Scorched",
+        "Burnt"
+      ],
+      "warm": [
+        "Mud-caked",
+        "Sunbaked",
+        "Desert"
+      ],
+      "olive": [
+        "Field",
+        "Swamp",
+        "Motor Pool"
+      ],
+      "green": [
+        "Overgrown",
+        "Mossy",
+        "Jungle"
       ]
     }
   }

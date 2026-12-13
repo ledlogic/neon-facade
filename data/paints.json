@@ -1,5 +1,5 @@
 {
-  "source": "Names and codes from the Warpaints Fanatic range (thearmypainter.com, mech9 colour chart). Hex values are APPROXIMATE estimates used only for matching; calibrate them against real bottles or swatch cards. hueConfirmed=false means the glow paint hue itself is a guess. Washes, varnishes and mediums are left out because they are not palette colours.",
+  "source": "Names and codes from the Warpaints Fanatic range (thearmypainter.com, mech9 colour chart). Hex values are APPROXIMATE estimates used only for matching; calibrate them against real bottles or swatch cards. hueConfirmed=false means the glow paint hue itself is a guess. Washes (kind wash) are only used by Vehicle mode for panel lines and grime; their hex is the pooled, applied look and is an estimate. Varnishes and mediums are left out.",
   "linkTemplate": "https://thearmypainter.com/search?q={code}",
   "paints": [
     {"code":"WP3001P","name":"Matt Black","family":"Greys","kind":"standard","hex":"#18181a"},
@@ -194,6 +194,23 @@
     {"code":"WP3195P","name":"Death Metal","family":"Metallic","kind":"metallic","hex":"#2e3034"},
     {"code":"WP3196P","name":"Dark Emerald","family":"Metallic","kind":"metallic","hex":"#1f5a45"},
     {"code":"WP3197P","name":"Glittering Green","family":"Metallic","kind":"metallic","hex":"#3c8a4a"},
-    {"code":"WP3198P","name":"Gemstone Red","family":"Metallic","kind":"metallic","hex":"#8a1f2a"}
+    {"code":"WP3198P","name":"Gemstone Red","family":"Metallic","kind":"metallic","hex":"#8a1f2a"},
+    {"code":"WP3199P","name":"Dark Tone","family":"Washes","kind":"wash","hex":"#2a2018","desc":"Near-black brown, dark metals and strong shadow"},
+    {"code":"WP3200P","name":"Strong Tone","family":"Washes","kind":"wash","hex":"#4a2f1a","desc":"Mid warm brown, the all-purpose shade"},
+    {"code":"WP3201P","name":"Soft Tone","family":"Washes","kind":"wash","hex":"#7a5a38","desc":"Light warm tan, shades without darkening much"},
+    {"code":"WP3202P","name":"Light Tone","family":"Washes","kind":"wash","hex":"#a08a68","desc":"Very pale warm wash for whites and pale panels"},
+    {"code":"WP3203P","name":"Sepia Tone","family":"Washes","kind":"wash","hex":"#6a4220","desc":"Warm brown-orange, aged and antique surfaces"},
+    {"code":"WP3204P","name":"Rust Tone","family":"Washes","kind":"wash","hex":"#7a3418","desc":"Orange-red, rust on corroded metal"},
+    {"code":"WP3205P","name":"Dark Red Tone","family":"Washes","kind":"wash","hex":"#4a1218","desc":"Deep dark red, shading red panels"},
+    {"code":"WP3206P","name":"Red Tone","family":"Washes","kind":"wash","hex":"#8a1a1e","desc":"Brighter translucent red"},
+    {"code":"WP3207P","name":"Orange Tone","family":"Washes","kind":"wash","hex":"#a0501a","desc":"Warm orange-brown, fire and warm gold"},
+    {"code":"WP3208P","name":"Green Tone","family":"Washes","kind":"wash","hex":"#1e4a26","desc":"Rich green for green panels"},
+    {"code":"WP3209P","name":"Military Shade","family":"Washes","kind":"wash","hex":"#3a3c22","desc":"Dark olive, khaki and camouflage"},
+    {"code":"WP3210P","name":"Blue Tone","family":"Washes","kind":"wash","hex":"#1e3a6a","desc":"Translucent blue for blue panels"},
+    {"code":"WP3211P","name":"Dark Blue Tone","family":"Washes","kind":"wash","hex":"#141c34","desc":"Near-black blue, very deep blue shadow"},
+    {"code":"WP3212P","name":"Purple Tone","family":"Washes","kind":"wash","hex":"#3a1e4a","desc":"Purple panels and alien tones"},
+    {"code":"WP3213P","name":"Magenta Tone","family":"Washes","kind":"wash","hex":"#5a1440","desc":"Deep magenta, keeps pinks vivid"},
+    {"code":"WP3214P","name":"Strong Skin Shade","family":"Washes","kind":"wash","hex":"#6a3a28","desc":"Warm mid-dark skin tone wash"},
+    {"code":"WP3215P","name":"Dark Skin Shade","family":"Washes","kind":"wash","hex":"#3e2418","desc":"Deep warm brown"}
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "note": "roles is the cyberpunk mode (tone must match colors.json). openRoles is the Any Warpaints mode (kinds lists which paint kinds can fill the slot).",
+  "note": "roles is the cyberpunk mode (tone must match colors.json). openRoles is the Any Warpaints mode (kinds lists which paint kinds can fill the slot). vehicleRoles is the Vehicle mode: kinds lists the paint kinds a slot can use and spec is its default colour constraints, which vehicleSchemes can override per slot.",
   "roles": [
     {
       "key": "facade",
@@ -75,6 +75,156 @@
         "effect"
       ],
       "usage": "Small spot colour that draws the eye: gems, lenses, insignia, metal fittings or an effect."
+    }
+  ],
+  "vehicleRoles": [
+    {
+      "key": "body",
+      "label": "Body panels",
+      "kinds": [
+        "standard"
+      ],
+      "spec": {
+        "minL": 18,
+        "maxL": 88
+      },
+      "usage": "Main bodywork: doors, bonnet, roof and wings. Two thin coats, then pick out the top edges of each panel a step lighter so the shape reads."
+    },
+    {
+      "key": "trim",
+      "label": "Trim and stripe",
+      "kinds": [
+        "standard",
+        "metallic"
+      ],
+      "spec": {
+        "kindWeight": {
+          "metallic": -0.5
+        },
+        "minDE": {
+          "to": 0,
+          "value": 12
+        }
+      },
+      "usage": "Second panel colour: bumpers, sills, roof, a racing stripe, two-tone lower panels or camo patches. Paint it after the body is dry, masking tape for hard lines."
+    },
+    {
+      "key": "chassis",
+      "label": "Chassis and metal",
+      "kinds": [
+        "metallic",
+        "standard"
+      ],
+      "spec": {
+        "kindWeight": {
+          "metallic": 1.5,
+          "standard": -0.5
+        },
+        "maxC": 30,
+        "maxL": 82
+      },
+      "usage": "Undercarriage, wheel hubs, exhausts, grille, bull bars and exposed engine parts. Base dark, then drybrush this over the edges for wear."
+    },
+    {
+      "key": "glass",
+      "label": "Windshield and glass",
+      "kinds": [
+        "standard"
+      ],
+      "spec": {
+        "minL": 10,
+        "maxL": 45,
+        "maxC": 40,
+        "hueIn": [
+          150,
+          290
+        ],
+        "neutralOk": true
+      },
+      "usage": "Windscreen and windows. Basecoat this, blend a lighter band across the upper third, add one sharp white glint in a corner, then gloss varnish the glass only."
+    },
+    {
+      "key": "lights",
+      "label": "Lights",
+      "kinds": [
+        "standard",
+        "fluoro"
+      ],
+      "spec": {
+        "minL": 80,
+        "hueIn": [
+          40,
+          100
+        ],
+        "neutralOk": true,
+        "kindWeight": {
+          "fluoro": -2
+        },
+        "minDE": {
+          "to": 0,
+          "value": 25
+        }
+      },
+      "usage": "Headlights and marker lamps. Undercoat white, then this colour, with a white dot in the centre and a faint glaze of it on the bodywork next to the lamp. Tail lights get the same treatment in a red."
+    },
+    {
+      "key": "panel",
+      "label": "Panel lines and gaps",
+      "kinds": [
+        "wash",
+        "standard"
+      ],
+      "spec": {
+        "maxL": 35,
+        "maxC": 30,
+        "kindWeight": {
+          "wash": 1
+        },
+        "rel": {
+          "to": 0,
+          "hue": 0,
+          "tol": 50,
+          "neutralOk": true
+        },
+        "prefer": [
+          "WP3199P",
+          "WP3200P"
+        ]
+      },
+      "usage": "Door seams, bonnet gaps, vents, hinges and rivets. Pin-wash just the recessed lines with a fine brush instead of flooding the panels, and wipe any overflow with a damp brush."
+    },
+    {
+      "key": "weather",
+      "label": "Weathering",
+      "kinds": [
+        "effect",
+        "wash"
+      ],
+      "spec": {
+        "hueIn": [
+          20,
+          115
+        ],
+        "neutralOk": true,
+        "maxC": 50,
+        "kindWeight": {
+          "effect": 0.5,
+          "wash": 0.5
+        },
+        "minDE": {
+          "to": 0,
+          "value": 10
+        },
+        "avoid": [
+          "WP3163P",
+          "WP3164P",
+          "WP3165P",
+          "WP3170P",
+          "WP3205P",
+          "WP3206P"
+        ]
+      },
+      "usage": "Rust, dirt, mud or oil. Keep it low and where water collects: wheel arches, sills, behind the wheels, under panel edges and streaked down from rivets and hinges."
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { prepare, buildModel, generate, scorePalette, generateOpen, scoreOpen, openPool, nameFor, matchQuality, modeOf } from './generator.js';
+import { generateVehicle, scoreVehicle, vehiclePool, slotSpec } from './vehicle.js';
 
 const STORE = 'neonfacade.feedback.v1';
 const $ = sel => document.querySelector(sel);
@@ -9,12 +10,19 @@ let mode = 'cyber';
 const MODES = {
   cyber: { label: 'Cyberpunk', sub: 'Cyberpunk building palettes, matched to Warpaints Fanatic' },
   open: { label: 'Any Warpaints', sub: 'Five-paint schemes built from the whole Warpaints Fanatic range' },
+  vehicle: { label: 'Vehicles', sub: 'Vehicle schemes: panels, glass, lights, panel lines and weathering in Warpaints Fanatic' },
 };
-const roles = () => (mode === 'open' ? D.openRoles : D.roles);
-const schemeById = () => (mode === 'open' ? D.openSchemeById : D.schemeById);
-const schemeList = () => (mode === 'open' ? D.openSchemes : D.schemes);
-const locks = [false, false, false, false, false];
-let votes = [0, 0, 0, 0, 0];
+const MODE_IDS = Object.keys(MODES);
+const urlMode = v => (MODE_IDS.includes(v) ? v : 'cyber');
+const roles = () => ({ open: D.openRoles, vehicle: D.vehicleRoles }[mode] || D.roles);
+const schemeById = () => ({ open: D.openSchemeById, vehicle: D.vehicleSchemeById }[mode] || D.schemeById);
+const schemeList = () => ({ open: D.openSchemes, vehicle: D.vehicleSchemes }[mode] || D.schemes);
+const generator = () => ({ open: generateOpen, vehicle: generateVehicle }[mode] || generate);
+const scorer = () => ({ open: scoreOpen, vehicle: scoreVehicle }[mode] || scorePalette);
+const paintMode = () => mode !== 'cyber'; // swatches are real paints rather than colours matched to paints
+let locks = [];
+let votes = [];
+const blank = v => roles().map(() => v);
 let rating = 0;
 
 // ---------- storage ----------
@@ -61,7 +69,7 @@ async function init() {
     return;
   }
   rebuildModel();
-  setMode(new URLSearchParams(location.search).get('m') === 'open' ? 'open' : 'cyber', false);
+  setMode(urlMode(new URLSearchParams(location.search).get('m')), false);
   if (!loadFromUrl()) regenerate(false);
   bind();
   renderLearned();
@@ -73,21 +81,22 @@ function loadFromUrl() {
   const p = new URLSearchParams(location.search);
   const s = p.get('s');
   if (!s) return false;
-  const m = p.get('m') === 'open' ? 'open' : 'cyber';
+  const m = urlMode(p.get('m'));
   if (m !== mode) setMode(m, false);
   const ids = s.split('.');
   const valid = (id, i) => {
     const c = D.byId[id];
     if (!c) return false;
-    return mode === 'open' ? openPool(D, i).includes(c) : c.tone === D.roles[i].tone;
+    if (mode === 'open') return openPool(D, i).includes(c);
+    if (mode === 'vehicle') return vehiclePool(D, i).includes(c);
+    return c.tone === D.roles[i].tone;
   };
-  if (ids.length !== 5 || !ids.every(valid)) {
+  if (ids.length !== roles().length || !ids.every(valid)) {
     toast('That link has colours this version does not know, generated a new set');
     return false;
   }
   const scheme = schemeById()[p.get('k')] ? p.get('k') : schemeList()[0].id;
-  const score = mode === 'open' ? scoreOpen : scorePalette;
-  setCurrent({ ids, scheme, notes: score(D, ids, schemeById()[scheme], model).notes }, null);
+  setCurrent({ ids, scheme, notes: scorer()(D, ids, schemeById()[scheme], model).notes }, null);
   return true;
 }
 function setUrl(push) {
@@ -95,7 +104,7 @@ function setUrl(push) {
   u.search = '';
   u.searchParams.set('s', current.ids.join('.'));
   u.searchParams.set('k', current.scheme);
-  if (mode === 'open') u.searchParams.set('m', 'open');
+  if (mode !== 'cyber') u.searchParams.set('m', mode);
   history[push ? 'pushState' : 'replaceState'](null, '', u);
 }
 
@@ -103,9 +112,8 @@ function setUrl(push) {
 function regenerate(push = true, onlySlot = null) {
   const locked = current
     ? current.ids.map((id, i) => (onlySlot !== null ? (i === onlySlot ? null : id) : (locks[i] ? id : null)))
-    : [null, null, null, null, null];
-  const gen = mode === 'open' ? generateOpen : generate;
-  const res = gen(D, model, {
+    : blank(null);
+  const res = generator()(D, model, {
     locked,
     temperature: parseFloat($('#temp').value),
     avoid: current?.ids.join('.'),
@@ -117,7 +125,7 @@ function regenerate(push = true, onlySlot = null) {
 
 function setCurrent(res, push) {
   current = { ...res, name: nameFor(D, res.ids, res.scheme, mode) };
-  votes = [0, 0, 0, 0, 0];
+  votes = blank(0);
   rating = 0;
   $('#note').value = '';
   render();
@@ -126,7 +134,8 @@ function setCurrent(res, push) {
 
 function setMode(m, regen = true) {
   mode = m;
-  locks.fill(false);
+  locks = blank(false);
+  votes = blank(0);
   current = null;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   $('#subtitle').textContent = MODES[mode].sub;
@@ -150,9 +159,10 @@ function paintRow(m, exact = false) {
 }
 
 function openSwatchBody(c) {
-  const kind = { metallic: 'Metallic', fluoro: 'Fluorescent', effect: 'Effect' }[c.kind];
+  const kind = { metallic: 'Metallic', fluoro: 'Fluorescent', effect: 'Effect', wash: 'Wash' }[c.kind];
   return `<dl class="vals"><dt>CODE</dt><dd>${c.code}</dd><dt>HEX</dt><dd>${c.hex.toUpperCase()}</dd><dt>RGB</dt><dd>${c.rgb.join(', ')}</dd><dt>RANGE</dt><dd>${esc(c.family)}${kind && kind !== c.family ? ' · ' + kind : ''}</dd></dl>
       <div class="paints"><p class="opt-label">Warpaints Fanatic</p>${paintRow({ paint: c, dE: 0 }, true)}
+      ${c.desc ? `<p class="wash-desc">${esc(c.desc)}</p>` : ''}
       <p class="opt-label">Close alternatives</p>${c.matches.best.slice(0, 2).map(m => paintRow(m)).join('')}</div>`;
 }
 
@@ -165,12 +175,14 @@ function swatchHTML(c, role, slot) {
         <button class="tool vote ${v > 0 ? 'on' : ''}" data-act="up" aria-label="Good colour for this slot">▲</button>
         <button class="tool vote ${v < 0 ? 'on bad' : ''}" data-act="down" aria-label="Bad colour for this slot">▼</button>
       </div>`;
-  if (mode === 'open') {
+  if (paintMode()) {
+    const tip = mode === 'vehicle' ? slotSpec(D, schemeById()[current.scheme], slot).tip : '';
     return `<article class="swatch k-${c.kind} ${locks[slot] ? 'locked' : ''}" data-slot="${slot}">
     <div class="chip" style="--c:${c.hex}"><span class="role">${slot + 1} · ${esc(role.label)}</span></div>
     <div class="body">
       <h3>${esc(c.name.replace(' (Effects)', ''))}</h3>
       <p class="usage">${esc(role.usage)}</p>
+      ${tip ? `<p class="tip">${esc(tip)}</p>` : ''}
       ${openSwatchBody(c)}
       ${tools}
     </div></article>`;
@@ -233,10 +245,10 @@ function renderHistory() {
   $('#history').innerHTML = list.length ? list.map(e => {
     const cols = e.ids.map(id => D.byId[id]).filter(Boolean);
     const em = modeOf(e);
-    const href = `?s=${e.ids.join('.')}&k=${encodeURIComponent(e.scheme || '')}${em === 'open' ? '&m=open' : ''}`;
+    const href = `?s=${e.ids.join('.')}&k=${encodeURIComponent(e.scheme || '')}${em !== 'cyber' ? '&m=' + em : ''}`;
     return `<a class="hist" href="${href}"><span class="mini">${cols.map(c => `<i style="background:${c.hex}"></i>`).join('')}</span>
       <span class="hn">${esc(e.name || nameFor(D, e.ids, e.scheme, em))}</span>
-      <span class="hm">${MODES[em].label}</span>
+      <span class="hm">${(MODES[em] || MODES.cyber).label}</span>
       <span class="hs">${e.rating ? '★'.repeat(e.rating) + '☆'.repeat(5 - e.rating) : 'votes only'}</span></a>`;
   }).join('') : '<p class="meta">Sets you rate show up here, click one to bring it back.</p>';
 }
@@ -285,10 +297,10 @@ async function importFeedback(file) {
 
 function paintList() {
   const lines = [`${current.name} (${schemeById()[current.scheme].label})`, location.href, ''];
-  if (mode === 'open') {
+  if (paintMode()) {
     current.ids.forEach((id, i) => {
       const c = D.byId[id];
-      lines.push(`${D.openRoles[i].label}: Warpaints Fanatic ${c.name} (${c.code}) ${c.hex.toUpperCase()}`);
+      lines.push(`${roles()[i].label}: Warpaints Fanatic ${c.kind === 'wash' ? 'Wash ' : ''}${c.name} (${c.code}) ${c.hex.toUpperCase()}`);
     });
     return lines.join('\n');
   }

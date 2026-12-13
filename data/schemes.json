@@ -1,5 +1,5 @@
 {
-  "note": "Harmony rules for the two neon slots. hueOffset is the target hue distance (CIELCh degrees) between primary and secondary neon, tolerance is how strict. darkTint picks what hue the facade should lean toward: primary, secondary, complement (opposite of primary), between (midpoint of both neons) or cool (blue-black). openSchemes drive the Any Warpaints mode: sec and acc are target hue distances from the base (null means no hue target), secAcc is the target between secondary and accent.",
+  "note": "Harmony rules for the two neon slots. hueOffset is the target hue distance (CIELCh degrees) between primary and secondary neon, tolerance is how strict. darkTint picks what hue the facade should lean toward: primary, secondary, complement (opposite of primary), between (midpoint of both neons) or cool (blue-black). openSchemes drive the Any Warpaints mode: sec and acc are target hue distances from the base (null means no hue target), secAcc is the target between secondary and accent. vehicleSchemes drive the Vehicle mode: each slot may set minC, maxC, minL, maxL, hueIn [from, to], neutralOk, prefer and avoid (paint codes), kindWeight, rel (hue target against another slot), minDE or maxDE (colour distance from another slot) and a tip shown on the swatch.",
   "schemes": [
     {
       "id": "complementary",
@@ -107,6 +107,367 @@
       "accentMinC": 45,
       "weight": 0.9,
       "note": "Drab, earthy base and secondary with one saturated accent, the classic wargame look."
+    }
+  ],
+  "vehicleSchemes": [
+    {
+      "id": "v-street",
+      "label": "Street car",
+      "weight": 1.1,
+      "note": "A glossy factory colour, neutral trim, chrome and a light road film.",
+      "slots": {
+        "body": {
+          "minC": 30,
+          "minL": 30,
+          "maxL": 75
+        },
+        "trim": {
+          "maxC": 10,
+          "minDE": {
+            "to": 0,
+            "value": 25
+          }
+        },
+        "chassis": {
+          "prefer": [
+            "WP3185P",
+            "WP3191P",
+            "WP3190P"
+          ]
+        },
+        "glass": {
+          "hueIn": [
+            200,
+            290
+          ],
+          "neutralOk": true
+        },
+        "lights": {
+          "prefer": [
+            "WP3012P",
+            "WP3096P",
+            "WP3018P"
+          ]
+        },
+        "panel": {
+          "prefer": [
+            "WP3199P",
+            "WP3211P"
+          ]
+        },
+        "weather": {
+          "prefer": [
+            "WP3201P",
+            "WP3169P",
+            "WP3202P"
+          ],
+          "tip": "Keep it subtle, a little road dust on the sills and a touch of oil under the engine."
+        }
+      }
+    },
+    {
+      "id": "v-military",
+      "label": "Military",
+      "weight": 1.0,
+      "note": "Drab base with a close camo colour, dark metal and plenty of mud.",
+      "slots": {
+        "body": {
+          "maxC": 28,
+          "minL": 25,
+          "maxL": 65,
+          "hueIn": [
+            60,
+            150
+          ],
+          "neutralOk": true
+        },
+        "trim": {
+          "maxC": 28,
+          "minDE": {
+            "to": 0,
+            "value": 8
+          },
+          "maxDE": {
+            "to": 0,
+            "value": 28
+          },
+          "tip": "Use it for camouflage patches, soft-edged with a stipple or hard-edged with tape.",
+          "hueIn": [
+            60,
+            150
+          ],
+          "neutralOk": true
+        },
+        "chassis": {
+          "prefer": [
+            "WP3193P",
+            "WP3181P",
+            "WP3195P"
+          ]
+        },
+        "glass": {
+          "maxC": 20
+        },
+        "lights": {
+          "minL": 72,
+          "prefer": [
+            "WP3093P",
+            "WP3100P",
+            "WP3091P"
+          ],
+          "tip": "Military lamps are small and often taped or louvred, keep the glow tight."
+        },
+        "panel": {
+          "prefer": [
+            "WP3209P",
+            "WP3199P"
+          ]
+        },
+        "weather": {
+          "prefer": [
+            "WP3200P",
+            "WP3169P",
+            "WP3209P"
+          ],
+          "tip": "Stipple mud up from the tracks or wheels, heaviest at the bottom, and add a few chips of the chassis metal on edges crew would scuff."
+        }
+      }
+    },
+    {
+      "id": "v-racing",
+      "label": "Racing livery",
+      "weight": 0.9,
+      "note": "Saturated body with a contrasting stripe, bright metal and clean panels.",
+      "slots": {
+        "body": {
+          "minC": 40,
+          "minL": 35
+        },
+        "trim": {
+          "rel": {
+            "to": 0,
+            "hue": 180,
+            "tol": 40
+          },
+          "minDE": {
+            "to": 0,
+            "value": 30
+          },
+          "tip": "Run it as stripes or a number roundel, a fine line of the panel colour around it sharpens the edge."
+        },
+        "chassis": {
+          "prefer": [
+            "WP3185P",
+            "WP3191P",
+            "WP3188P"
+          ]
+        },
+        "glass": {
+          "hueIn": [
+            220,
+            300
+          ],
+          "neutralOk": true
+        },
+        "lights": {
+          "prefer": [
+            "WP3012P",
+            "WP3096P"
+          ]
+        },
+        "panel": {
+          "prefer": [
+            "WP3199P",
+            "WP3211P"
+          ]
+        },
+        "weather": {
+          "prefer": [
+            "WP3202P",
+            "WP3169P",
+            "WP3201P"
+          ],
+          "tip": "Race grime only: rubber and brake dust behind the wheels, a little oil at the exhaust."
+        }
+      }
+    },
+    {
+      "id": "v-wasteland",
+      "label": "Wasteland wreck",
+      "weight": 1.0,
+      "note": "Faded paint, rough iron and rust bleeding out of every seam.",
+      "slots": {
+        "body": {
+          "maxC": 35,
+          "minL": 30,
+          "maxL": 65
+        },
+        "trim": {
+          "maxC": 30,
+          "tip": "Mismatched replacement panels, a door or bonnet scavenged off another wreck."
+        },
+        "chassis": {
+          "prefer": [
+            "WP3181P",
+            "WP3195P",
+            "WP3183P"
+          ]
+        },
+        "glass": {
+          "maxC": 15,
+          "minL": 25,
+          "tip": "Grimy glass: keep the blend dull and skip the gloss varnish, or paint a crack or two."
+        },
+        "lights": {
+          "prefer": [
+            "WP3093P",
+            "WP3100P",
+            "WP3178P"
+          ],
+          "minL": 72
+        },
+        "panel": {
+          "prefer": [
+            "WP3200P",
+            "WP3199P"
+          ]
+        },
+        "weather": {
+          "prefer": [
+            "WP3204P",
+            "WP3166P",
+            "WP3167P"
+          ],
+          "tip": "Sponge Dark Rust into chips and seams, dot Fresh Rust on top, then streak a rust wash downward from every bolt."
+        }
+      }
+    },
+    {
+      "id": "v-scifi",
+      "label": "Sci-fi transport",
+      "weight": 0.8,
+      "note": "Clean light hull, one saturated accent and fluorescent running lights.",
+      "slots": {
+        "body": {
+          "minL": 68,
+          "maxC": 15
+        },
+        "trim": {
+          "minC": 40,
+          "minDE": {
+            "to": 0,
+            "value": 30
+          }
+        },
+        "chassis": {
+          "prefer": [
+            "WP3193P",
+            "WP3194P",
+            "WP3192P"
+          ]
+        },
+        "glass": {
+          "hueIn": [
+            170,
+            260
+          ],
+          "minC": 12,
+          "tip": "Tinted canopy: blend toward a lighter edge and add a thin reflected line of the light colour."
+        },
+        "lights": {
+          "kindWeight": {
+            "fluoro": 2
+          },
+          "prefer": [
+            "WP3176P",
+            "WP3177P",
+            "WP3180P",
+            "WP3178P",
+            "WP3179P"
+          ],
+          "tip": "Fluorescents need a white undercoat, two thin coats, and a soft glaze onto nearby hull plates.",
+          "hueIn": null,
+          "minDE": {
+            "to": 0,
+            "value": 30
+          }
+        },
+        "panel": {
+          "prefer": [
+            "WP3211P",
+            "WP3199P"
+          ]
+        },
+        "weather": {
+          "prefer": [
+            "WP3199P",
+            "WP3169P"
+          ],
+          "tip": "Engine soot and coolant stains rather than mud, streaked back from vents and thrusters."
+        }
+      }
+    },
+    {
+      "id": "v-utility",
+      "label": "Utility and hazard",
+      "weight": 0.7,
+      "note": "High-visibility yellow or orange, black trim, amber beacons, working dirt.",
+      "slots": {
+        "body": {
+          "hueIn": [
+            50,
+            105
+          ],
+          "minC": 45,
+          "minL": 50
+        },
+        "trim": {
+          "maxC": 10,
+          "maxL": 30,
+          "tip": "Bumpers, wheel arches and hazard chevrons, alternate it with the body colour on the stripes.",
+          "prefer": [
+            "WP3001P",
+            "WP3002P"
+          ]
+        },
+        "chassis": {
+          "prefer": [
+            "WP3193P",
+            "WP3181P"
+          ]
+        },
+        "glass": {
+          "maxC": 20
+        },
+        "lights": {
+          "prefer": [
+            "WP3100P",
+            "WP3099P",
+            "WP3178P"
+          ],
+          "tip": "Amber beacons on the cab roof, plus white headlights.",
+          "minL": 72,
+          "hueIn": [
+            45,
+            85
+          ],
+          "neutralOk": false
+        },
+        "panel": {
+          "prefer": [
+            "WP3200P",
+            "WP3199P"
+          ]
+        },
+        "weather": {
+          "prefer": [
+            "WP3200P",
+            "WP3169P",
+            "WP3204P"
+          ],
+          "tip": "Working dirt: dusty lower half, oil around hydraulics and a bit of rust on the bucket or tow points."
+        }
+      }
     }
   ]
 }

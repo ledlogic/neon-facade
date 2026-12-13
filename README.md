@@ -6,7 +6,9 @@ Cyberpunk building paint palette randomizer. A static JavaScript page that gener
 
 The switch in the header picks between two generators. Cyberpunk is the original: a curated library of dark, hardware and neon colours, each matched to the nearest Fanatic paints. Any Warpaints is for everything else, minis, terrain, vehicles, any genre. It builds a classic five-paint scheme straight from the whole Fanatic range (every paint except washes, varnishes and mediums): Base, a Shade and Highlight from the base's own triad where possible, a Secondary chosen by the harmony scheme, and an Accent that can be any paint including metallics, fluorescents and effects. Its schemes are complementary, split complementary, triadic, analogous with a pop, monochrome and metal, and muted with a pop. Swatches in this mode show the paint itself plus its two closest alternatives, and set names use a non-cyberpunk word bank.
 
-Each mode learns from its own feedback only. The URL carries the mode (`&m=open`), so shared links open in the right one.
+Vehicles builds seven-paint schemes for cars, trucks, tanks and ships, again straight from the Fanatic range, now including the 17 Fanatic washes: Body panels, Trim and stripe, Chassis and metal, Windshield and glass, Lights, Panel lines and gaps (usually a wash for pin-washing the recesses) and Weathering (rust, dirt, mud or oil, from the washes and Effects paints). Every slot carries a short technique description, and the six vehicle styles (street car, military, racing livery, wasteland wreck, sci-fi transport, utility and hazard) add style-specific tips. Each slot's colour rules live in `roles.json` (`vehicleRoles[].spec`) and each style overrides them per slot in `schemes.json` (`vehicleSchemes[].slots`), so you can retune a style without touching code. Wash hex values are an estimate of how the wash looks pooled on a light base.
+
+Each mode learns from its own feedback only. The URL carries the mode (`&m=open` or `&m=vehicle`), so shared links open in the right one.
 
 ## Running it
 
@@ -23,6 +25,7 @@ The URL always reflects the current set, for example `index.html?s=d-void-navy.d
 | `index.html` | Page shell |
 | `css/style.css` | Styling |
 | `js/color.js` | sRGB, CIELAB, LCh, CIEDE2000 ΔE, mixing, seeded RNG |
+| `js/vehicle.js` | Vehicle mode: slot rules, scoring and generation |
 | `js/generator.js` | Pure logic: paint matching, scoring, generation, learning, naming (no DOM, testable in node) |
 | `js/app.js` | UI, URL handling, feedback storage |
 | `data/colors.json` | The generator's colour library, tagged dark, accent or lit |

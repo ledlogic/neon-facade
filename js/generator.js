@@ -18,6 +18,14 @@ export function prepare(raw) {
     p.matches = matchPaints(p, paints.filter(o => o !== p));
     byId[p.id] = p;
   });
+  // Vehicle mode also uses the washes, matched only against each other.
+  const washes = raw.paints.paints.filter(p => p.kind === 'wash').map(withColor);
+  washes.forEach(w => {
+    w.id = w.code;
+    w.matches = matchPaints(w, washes.filter(o => o !== w));
+    byId[w.id] = w;
+  });
+  const vehicleSchemes = raw.schemes.vehicleSchemes || [];
   const openSchemes = raw.schemes.openSchemes || [];
   return {
     paints, colors, byId, pools,
@@ -27,6 +35,10 @@ export function prepare(raw) {
     openRoles: raw.roles.openRoles || [],
     openSchemes,
     openSchemeById: Object.fromEntries(openSchemes.map(s => [s.id, s])),
+    washes,
+    vehicleRoles: raw.roles.vehicleRoles || [],
+    vehicleSchemes,
+    vehicleSchemeById: Object.fromEntries(vehicleSchemes.map(s => [s.id, s])),
     names: raw.names,
     linkTemplate: raw.paints.linkTemplate,
   };
@@ -36,6 +48,7 @@ export function prepare(raw) {
 export const PAIRS = {
   cyber: [[3, 4, 1], [0, 3, 1], [0, 4, 0.5], [0, 1, 0.5]],
   open: [[0, 3, 1], [0, 4, 1], [3, 4, 0.5], [0, 1, 0.5], [0, 2, 0.5]],
+  vehicle: [[0, 1, 1], [0, 4, 0.5], [0, 6, 0.5], [0, 3, 0.5], [0, 2, 0.5]],
 };
 export const modeOf = e => (e && e.mode) || 'cyber';
 
@@ -56,14 +69,14 @@ export function matchQuality(dE) {
 }
 
 // ---------- learning from feedback ----------
-// Each entry: { ts, ids:[5], scheme, rating:0-5 (0 = none), votes:[-1|0|1 x5], note, name }
+// Each entry: { ts, mode, ids:[one per slot], scheme, rating:0-5 (0 = none), votes:[-1|0|1 per slot], note, name }
 export function buildModel(entries, mode = 'cyber') {
   const color = {}, pair = {}, scheme = {};
   const add = (m, k, v) => { const e = m[k] || (m[k] = { s: 0, n: 0 }); e.s += v; e.n++; };
   const pairs = PAIRS[mode] || PAIRS.cyber;
   let count = 0;
   for (const e of entries || []) {
-    if (!e || !Array.isArray(e.ids) || e.ids.length !== 5 || modeOf(e) !== mode) continue;
+    if (!e || !Array.isArray(e.ids) || e.ids.length < 5 || modeOf(e) !== mode) continue;
     count++;
     const rated = e.rating >= 1 && e.rating <= 5;
     const r = rated ? (e.rating - 3) / 2 : 0;
@@ -150,7 +163,7 @@ export function scorePalette(D, ids, scheme, model = emptyModel()) {
 }
 
 // ---------- generation ----------
-function pickWeighted(items, wfn, rnd) {
+export function pickWeighted(items, wfn, rnd) {
   const w = items.map(wfn);
   const total = w.reduce((a, b) => a + b, 0);
   let r = rnd() * total;
@@ -324,11 +337,13 @@ export function moodFamily(lch) {
 }
 
 export function nameFor(D, ids, schemeId, mode = 'cyber') {
-  const open = mode === 'open' && D.names.open;
-  const N = open ? D.names.open : D.names;
+  // which slot gives the hue word and which the mood word, per mode
+  const SRC = { cyber: [3, 0], open: [0, 3], vehicle: [0, 6] };
+  const N = (mode !== 'cyber' && D.names[mode]) || D.names;
+  const [hs, ms] = SRC[mode] || SRC.cyber;
   const rnd = mulberry32(hashStr(ids.join('.') + '|' + schemeId));
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
-  const hueSrc = D.byId[ids[open ? 0 : 3]], moodSrc = D.byId[ids[open ? 3 : 0]];
+  const hueSrc = D.byId[ids[hs]], moodSrc = D.byId[ids[ms]];
   const hue = pick(N.hueWords[hueFamily(hueSrc.lch)] || N.hueWords.white);
   const mood = pick(N.moodWords[moodFamily(moodSrc.lch)] || N.moodWords.neutral);
   let name = pick(N.patterns)
