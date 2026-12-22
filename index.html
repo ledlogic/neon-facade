@@ -14,19 +14,21 @@
   <div class="brand">
     <div class="logo" aria-hidden="true"></div>
     <div>
-      <h1>Neon Facade <span class="version" id="version">v1.6.0</span></h1>
-      <p class="sub" id="subtitle">Cyberpunk building palettes, matched to Warpaints Fanatic</p>
+      <h1>Neon Facade <span class="version" id="version">v1.10.0</span></h1>
+      <p class="sub" id="subtitle">Cyberpunk building palettes</p>
     </div>
   </div>
   <div class="modes" id="modes" role="group" aria-label="Palette mode">
+    <button data-mode="open" aria-pressed="false" title="Any Warpaints: five-paint schemes from the whole Fanatic range">Any</button>
     <button data-mode="cyber" aria-pressed="true">Cyberpunk</button>
-    <button data-mode="open" aria-pressed="false">Any Warpaints</button>
     <button data-mode="vehicle" aria-pressed="false">Vehicles</button>
+    <button data-mode="explore" aria-pressed="false" title="Mix Explorer: pick any colour for its paints and mix">Glow</button>
   </div>
   <div class="actions">
     <button id="regen" class="btn primary">Regenerate <kbd>Space</kbd></button>
     <button id="copyLink" class="btn">Copy link</button>
     <button id="copyList" class="btn">Copy paint list</button>
+    <button id="downloadList" class="btn">Download paint list (.txt)</button>
   </div>
 </header>
 
@@ -43,39 +45,14 @@
       <label for="temp">Generator mood</label>
       <div class="temp-row"><span>Safe</span><input type="range" id="temp" min="0.2" max="3" step="0.1" value="1"><span>Wild</span></div>
       <p class="meta">Temperature <span id="tempVal">1.0</span>. Safe picks the top scoring set, wild explores. Locked swatches stay put on regenerate.</p>
+      <label class="mixtoggle"><input type="checkbox" id="showWarpaints" checked> Show Army Painter Warpaints Fanatic matches</label>
       <label class="mixtoggle"><input type="checkbox" id="showMix" checked> Show Royal &amp; Langnickel Essentials acrylic mixes</label>
     </div>
   </section>
 
   <section id="swatches" class="swatches" aria-live="polite"></section>
 
-  <section class="lower">
-    <div class="card feedback">
-      <h3>Rate this set</h3>
-      <div id="stars" class="stars" role="radiogroup" aria-label="Rating">
-        <button data-n="1" role="radio" aria-label="1 star">★</button>
-        <button data-n="2" role="radio" aria-label="2 stars">★</button>
-        <button data-n="3" role="radio" aria-label="3 stars">★</button>
-        <button data-n="4" role="radio" aria-label="4 stars">★</button>
-        <button data-n="5" role="radio" aria-label="5 stars">★</button>
-      </div>
-      <textarea id="note" rows="3" placeholder="What worked or didn't (optional, kept in the export)"></textarea>
-      <button id="saveRating" class="btn primary">Save feedback and regenerate</button>
-      <p class="meta">The ▲ ▼ votes on each swatch are saved with the rating. 3 stars is neutral, colours and pairings in 4 and 5 star sets come up more often, 1 and 2 star ones less.</p>
-      <h4>What the generator has learned</h4>
-      <div id="learned"></div>
-      <div class="fb-actions">
-        <button id="exportFb" class="btn small">Export feedback.json</button>
-        <label class="btn small">Import<input type="file" id="importFb" accept="application/json" hidden></label>
-        <button id="resetFb" class="btn small ghost">Clear local</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h3>Rated sets</h3>
-    <div id="history" class="history"></div>
-  </section>
+  <section id="explorer" class="explorer"></section>
 
   <footer class="foot">
     <p>Paint names and codes are from The Army Painter's Warpaints Fanatic range. Hex values for paints are approximate, so treat ΔE as a guide and check against the bottle. Not affiliated with The Army Painter.</p>

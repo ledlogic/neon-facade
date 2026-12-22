@@ -2,7 +2,7 @@
 // Pure logic, no DOM. Each slot has default constraints in roles.json (vehicleRoles[].spec)
 // that a scheme in schemes.json (vehicleSchemes[].slots[key]) can override.
 import { deltaE2000, hueDist } from './color.js';
-import { pickWeighted, emptyModel, pairKey, PAIRS } from './generator.js';
+import { pickWeighted } from './generator.js';
 
 const HUELESS = 10;
 const hasHue = c => c.lch.C >= HUELESS;
@@ -58,7 +58,7 @@ export function slotFit(spec, p, chosen) {
   return s;
 }
 
-export function scoreVehicle(D, ids, scheme, model = emptyModel()) {
+export function scoreVehicle(D, ids, scheme) {
   const cols = ids.map(id => D.byId[id]);
   const chosen = {};
   let s = 0;
@@ -79,26 +79,19 @@ export function scoreVehicle(D, ids, scheme, model = emptyModel()) {
   notes.push(`Trim ΔE ${dTrim.toFixed(0)} from the body`);
   notes.push(`Weathering: ${cols[6].name.replace(' (Effects)', '')}`);
 
-  // learned preferences
-  const fb = ids.reduce((t, id) => t + (model.color[id] || 0), 0) * 0.8
-    + PAIRS.vehicle.reduce((t, [i, j, w]) => t + (model.pair[pairKey(ids[i], ids[j])] || 0) * w, 0)
-    + (model.scheme[scheme.id] || 0);
-  s += fb;
-  if (Math.abs(fb) > 0.05) notes.push(`Feedback ${fb > 0 ? '+' : ''}${fb.toFixed(2)}`);
   return { score: s, notes };
 }
 
-export function generateVehicle(D, model = emptyModel(), opts = {}) {
+export function generateVehicle(D, opts = {}) {
   const rnd = opts.rng || Math.random;
   const n = D.vehicleRoles.length;
   const locked = opts.locked || Array(n).fill(null);
   const T = opts.temperature ?? 1;
   const scheme = opts.scheme
     ? D.vehicleSchemeById[opts.scheme]
-    : pickWeighted(D.vehicleSchemes, s => (s.weight ?? 1) * Math.exp((model.scheme[s.id] || 0) * 1.5), rnd);
+    : pickWeighted(D.vehicleSchemes, s => s.weight ?? 1, rnd);
   const pools = D.vehicleRoles.map((_, i) => vehiclePool(D, i));
   const specs = D.vehicleRoles.map((_, i) => slotSpec(D, scheme, i));
-  const like = p => Math.exp((model.color[p.id] || 0) * 1.0);
 
   const cands = [];
   for (let k = 0; k < 140; k++) {
@@ -107,12 +100,12 @@ export function generateVehicle(D, model = emptyModel(), opts = {}) {
       if (locked[i]) { chosen[i] = D.byId[locked[i]]; continue; }
       const used = new Set(Object.values(chosen));
       const pool = pools[i].filter(p => !used.has(p));
-      chosen[i] = pickWeighted(pool, p => like(p) * Math.exp(slotFit(specs[i], p, chosen) * 1.3), rnd);
+      chosen[i] = pickWeighted(pool, p => Math.exp(slotFit(specs[i], p, chosen) * 1.3), rnd);
     }
     const ids = Array.from({ length: n }, (_, i) => chosen[i].id);
     if (new Set(ids).size < n) continue;
     if (opts.avoid && ids.join('.') === opts.avoid) continue;
-    cands.push({ ids, ...scoreVehicle(D, ids, scheme, model) });
+    cands.push({ ids, ...scoreVehicle(D, ids, scheme) });
   }
   if (!cands.length) return null;
   const max = Math.max(...cands.map(c => c.score));

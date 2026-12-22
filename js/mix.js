@@ -33,6 +33,8 @@ export function mixColour(items) {
 
 const COPRIME_PAIRS = [];
 for (let a = 1; a <= 8; a++) for (let b = 1; b <= 8; b++) if (gcd(a, b) === 1) COPRIME_PAIRS.push([a, b]);
+// Pale tints need a lot of white to a little colour, so also try wide ratios.
+for (const k of [10, 12, 15, 20]) COPRIME_PAIRS.push([k, 1], [1, k]);
 const TRIPLES = [];
 for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) for (let c = 1; c <= 5; c++)
   if (gcd(gcd(a, b), c) === 1) TRIPLES.push([a, b, c]);
@@ -51,8 +53,9 @@ function clashOf(items) {
   return c;
 }
 
-// Spending a bright, saturated tube to make a dull colour works, but an earth tube is what a painter reaches for.
-const waste = (target, items) => (target.lch.C < 20 ? items.filter(([t]) => t.lch.C > 55).length * 0.8 : 0);
+// Spending a bright, saturated tube to make a dark, dull colour works, but an earth tube is what a painter reaches for.
+// Pale tints are exempt: they are white plus a little colour.
+const waste = (target, items) => (target.lch.C < 20 && target.lch.L < 60 ? items.filter(([t]) => t.lch.C > 55).length * 0.8 : 0);
 
 function evaluate(target, items, best) {
   const m = mixColour(items);

@@ -1,21 +1,27 @@
-import { prepare, buildModel, generate, scorePalette, generateOpen, scoreOpen, openPool, nameFor, matchQuality, modeOf } from './generator.js';
+import { prepare, generate, scorePalette, generateOpen, scoreOpen, openPool, nameFor, matchQuality } from './generator.js';
 import { VERSION } from './version.js';
 import { prepareTubes, findMix, recipeText, mixNote, mixQuality } from './mix.js';
 import { generateVehicle, scoreVehicle, vehiclePool, slotSpec } from './vehicle.js';
+import { createExplorer } from './explorer.js';
 
-const STORE = 'neonfacade.feedback.v1';
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let D, committed = [], model, current = null;
+let D, current = null, explorer = null;
 let tubes = [], tubeByCode = {}, storedMixes = {}, essMeta = {};
 const liveMixes = new Map();
-const MIX_PREF = 'neonfacade.showMix';
+// Show/hide checkboxes: input id, body class added when unchecked, localStorage key.
+const TOGGLES = [
+  { id: 'showWarpaints', cls: 'hide-wp', key: 'neonfacade.showWarpaints' },
+  { id: 'showMix', cls: 'hide-mix', key: 'neonfacade.showMix' },
+];
+const shown = id => $('#' + id).checked;
 let mode = 'cyber';
 const MODES = {
-  cyber: { label: 'Cyberpunk', sub: 'Cyberpunk building palettes, matched to Warpaints Fanatic' },
+  cyber: { label: 'Cyberpunk', sub: 'Cyberpunk building palettes' },
   open: { label: 'Any Warpaints', sub: 'Five-paint schemes built from the whole Warpaints Fanatic range' },
-  vehicle: { label: 'Vehicles', sub: 'Vehicle schemes: panels, glass, lights, panel lines and weathering in Warpaints Fanatic' },
+  vehicle: { label: 'Vehicles', sub: 'Vehicle schemes: panels, glass, lights, panel lines and weathering' },
+  explore: { label: 'Mix Explorer', sub: 'Pick any colour for its closest Fanatic paints and an Essentials mix' },
 };
 const MODE_IDS = Object.keys(MODES);
 const urlMode = v => (MODE_IDS.includes(v) ? v : 'cyber');
@@ -26,28 +32,7 @@ const generator = () => ({ open: generateOpen, vehicle: generateVehicle }[mode] 
 const scorer = () => ({ open: scoreOpen, vehicle: scoreVehicle }[mode] || scorePalette);
 const paintMode = () => mode !== 'cyber'; // swatches are real paints rather than colours matched to paints
 let locks = [];
-let votes = [];
 const blank = v => roles().map(() => v);
-let rating = 0;
-
-// ---------- storage ----------
-function localEntries() {
-  try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; }
-}
-function saveLocal(list) {
-  try { localStorage.setItem(STORE, JSON.stringify(list)); } catch { toast('Could not save to this browser'); }
-}
-const entryKey = e => `${e.ts}|${e.ids.join('.')}`;
-function allEntries() {
-  const seen = new Set(), out = [];
-  for (const e of [...committed, ...localEntries()]) {
-    if (!e || !Array.isArray(e.ids)) continue;
-    const k = entryKey(e);
-    if (!seen.has(k)) { seen.add(k); out.push(e); }
-  }
-  return out;
-}
-function rebuildModel() { model = buildModel(allEntries(), mode); }
 
 // ---------- loading ----------
 async function getJSON(name, fallback) {
@@ -63,40 +48,50 @@ async function getJSON(name, fallback) {
 
 async function init() {
   $('#version').textContent = `v${VERSION}`;
-  let showMix = true;
-  try { showMix = localStorage.getItem(MIX_PREF) !== 'off'; } catch {}
-  $('#showMix').checked = showMix;
-  document.body.classList.toggle('hide-mix', !showMix);
+  for (const t of TOGGLES) {
+    let on = true;
+    try { on = localStorage.getItem(t.key) !== 'off'; } catch {}
+    $('#' + t.id).checked = on;
+    document.body.classList.toggle(t.cls, !on);
+  }
   try {
-    const [paints, colors, roles, schemes, names, fb, ess, mixes] = await Promise.all([
+    const [paints, colors, roles, schemes, names, ess, mixes] = await Promise.all([
       getJSON('paints'), getJSON('colors'), getJSON('roles'), getJSON('schemes'), getJSON('names'),
-      getJSON('feedback', { entries: [] }), getJSON('essentials', { tubes: [] }), getJSON('mixes', { mixes: {} }),
+      getJSON('essentials', { tubes: [] }), getJSON('mixes', { mixes: {} }),
     ]);
     tubes = prepareTubes(ess);
     essMeta = ess;
     tubeByCode = Object.fromEntries(tubes.map(t => [t.code, t]));
     storedMixes = mixes.mixes || {};
     D = prepare({ paints, colors, roles, schemes, names });
-    committed = fb.entries || [];
   } catch (e) {
     $('#swatches').innerHTML = `<p class="error">${esc(e.message)}. If you opened index.html straight from disk, serve the folder instead (see README).</p>`;
     return;
   }
-  rebuildModel();
+  explorer = createExplorer({
+    root: $('#explorer'), D, tubes, paintRow, recipeHTML, tubeLink, esc, copy,
+    onState: (params, push = false) => {
+      if (mode !== 'explore') return;
+      const u = new URL(location.href);
+      u.search = '';
+      u.searchParams.set('m', 'explore');
+      for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+      history[push ? 'pushState' : 'replaceState'](null, '', u);
+    },
+  });
   setMode(urlMode(new URLSearchParams(location.search).get('m')), false);
   if (!loadFromUrl()) regenerate(false);
   bind();
-  renderLearned();
-  renderHistory();
 }
 
 // ---------- URL ----------
 function loadFromUrl() {
   const p = new URLSearchParams(location.search);
-  const s = p.get('s');
-  if (!s) return false;
   const m = urlMode(p.get('m'));
   if (m !== mode) setMode(m, false);
+  if (mode === 'explore') { explorer.load(p); return true; }
+  const s = p.get('s');
+  if (!s) return false;
   const ids = s.split('.');
   const valid = (id, i) => {
     const c = D.byId[id];
@@ -110,7 +105,7 @@ function loadFromUrl() {
     return false;
   }
   const scheme = schemeById()[p.get('k')] ? p.get('k') : schemeList()[0].id;
-  setCurrent({ ids, scheme, notes: scorer()(D, ids, schemeById()[scheme], model).notes }, null);
+  setCurrent({ ids, scheme, notes: scorer()(D, ids, schemeById()[scheme]).notes }, null);
   return true;
 }
 function setUrl(push) {
@@ -124,10 +119,11 @@ function setUrl(push) {
 
 // ---------- generation ----------
 function regenerate(push = true, onlySlot = null) {
+  if (mode === 'explore') { explorer.regenerate(); return; }
   const locked = current
     ? current.ids.map((id, i) => (onlySlot !== null ? (i === onlySlot ? null : id) : (locks[i] ? id : null)))
     : blank(null);
-  const res = generator()(D, model, {
+  const res = generator()(D, {
     locked,
     temperature: parseFloat($('#temp').value),
     avoid: current?.ids.join('.'),
@@ -139,9 +135,6 @@ function regenerate(push = true, onlySlot = null) {
 
 function setCurrent(res, push) {
   current = { ...res, name: nameFor(D, res.ids, res.scheme, mode) };
-  votes = blank(0);
-  rating = 0;
-  $('#note').value = '';
   render();
   if (push !== null) setUrl(push);
 }
@@ -149,13 +142,15 @@ function setCurrent(res, push) {
 function setMode(m, regen = true) {
   mode = m;
   locks = blank(false);
-  votes = blank(0);
   current = null;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   $('#subtitle').textContent = MODES[mode].sub;
   document.body.dataset.mode = mode;
-  rebuildModel();
-  renderLearned();
+  if (mode === 'explore') {
+    document.title = 'Mix Explorer · Neon Facade';
+    if (regen) { history.pushState(null, '', '?m=explore'); explorer.show(); }
+    return;
+  }
   if (regen) regenerate(true);
 }
 
@@ -222,12 +217,9 @@ function openSwatchBody(c) {
 
 function swatchHTML(c, role, slot) {
   const m = c.matches;
-  const v = votes[slot];
   const tools = `<div class="tools">
         <button class="tool" data-act="lock" aria-pressed="${locks[slot]}">${locks[slot] ? 'Locked' : 'Lock'}</button>
         <button class="tool" data-act="reroll">Reroll</button>
-        <button class="tool vote ${v > 0 ? 'on' : ''}" data-act="up" aria-label="Good colour for this slot">▲</button>
-        <button class="tool vote ${v < 0 ? 'on bad' : ''}" data-act="down" aria-label="Bad colour for this slot">▼</button>
       </div>`;
   if (paintMode()) {
     const tip = mode === 'vehicle' ? slotSpec(D, schemeById()[current.scheme], slot).tip : '';
@@ -267,88 +259,81 @@ function render() {
   $('#notes').innerHTML = (current.notes || []).map(n => `<li>${esc(n)}</li>`).join('');
   $('#strip').innerHTML = cols.map(c => `<span style="background:${c.hex}"></span>`).join('');
   $('#swatches').innerHTML = cols.map((c, i) => swatchHTML(c, roles()[i], i)).join('');
-  renderStars();
 }
 
-function renderStars() {
-  document.querySelectorAll('#stars button').forEach(b => {
-    const n = +b.dataset.n;
-    b.classList.toggle('on', n <= rating);
-    b.setAttribute('aria-checked', n === rating);
-  });
-}
-
-function renderLearned() {
-  const entries = Object.entries(model.color).sort((a, b) => b[1] - a[1]);
-  const chip = ([id, v]) => {
-    const c = D.byId[id];
-    return c ? `<span class="lchip" title="${v.toFixed(2)}"><i style="background:${c.hex}"></i>${esc(c.name)}</span>` : '';
-  };
-  const likes = entries.filter(e => e[1] > 0.05).slice(0, 6).map(chip).join('');
-  const dislikes = entries.filter(e => e[1] < -0.05).reverse().slice(0, 6).map(chip).join('');
-  const schemes = Object.entries(model.scheme).sort((a, b) => b[1] - a[1])
-    .map(([id, v]) => `${esc(schemeById()[id]?.label || id)} ${v > 0 ? '+' : ''}${v.toFixed(2)}`).join(', ');
-  $('#learned').innerHTML = model.count
-    ? `<p class="meta">${MODES[mode].label} mode: ${model.count} rated set${model.count === 1 ? '' : 's'} (${committed.length} from feedback.json, ${localEntries().length} in this browser, all modes)</p>
-       <div class="lrow"><span class="lbl">Favouring</span>${likes || '<em>nothing yet</em>'}</div>
-       <div class="lrow"><span class="lbl">Avoiding</span>${dislikes || '<em>nothing yet</em>'}</div>
-       ${schemes ? `<p class="meta">Schemes: ${schemes}</p>` : ''}`
-    : `<p class="meta">No ${MODES[mode].label} feedback yet. Rate a few sets and the generator starts leaning toward what you like. Each mode learns separately.</p>`;
-}
-
-function renderHistory() {
-  const list = localEntries().slice().reverse().slice(0, 24);
-  $('#history').innerHTML = list.length ? list.map(e => {
-    const cols = e.ids.map(id => D.byId[id]).filter(Boolean);
-    const em = modeOf(e);
-    const href = `?s=${e.ids.join('.')}&k=${encodeURIComponent(e.scheme || '')}${em !== 'cyber' ? '&m=' + em : ''}`;
-    return `<a class="hist" href="${href}"><span class="mini">${cols.map(c => `<i style="background:${c.hex}"></i>`).join('')}</span>
-      <span class="hn">${esc(e.name || nameFor(D, e.ids, e.scheme, em))}</span>
-      <span class="hm">${(MODES[em] || MODES.cyber).label}</span>
-      <span class="hs">${e.rating ? '★'.repeat(e.rating) + '☆'.repeat(5 - e.rating) : 'votes only'}</span></a>`;
-  }).join('') : '<p class="meta">Sets you rate show up here, click one to bring it back.</p>';
-}
-
-// ---------- feedback ----------
-function saveFeedback() {
-  if (!rating && votes.every(v => v === 0)) { toast('Pick a star rating or vote on a swatch first'); return; }
-  const entry = {
-    ts: new Date().toISOString(),
-    mode,
-    ids: current.ids.slice(),
-    scheme: current.scheme,
-    name: current.name,
-    rating,
-    votes: votes.slice(),
-    note: $('#note').value.trim(),
-  };
-  const list = localEntries(); list.push(entry); saveLocal(list);
-  rebuildModel(); renderLearned(); renderHistory();
-  toast('Saved, generating the next set');
-  regenerate(true);
-}
-
-function exportFeedback() {
-  const data = { version: 1, exportedAt: new Date().toISOString(), note: 'Commit as data/feedback.json to ship this tuning with the site.', entries: allEntries() };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+function download(filename, text, type) {
+  const blob = new Blob([text], { type });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'feedback.json';
+  a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function importFeedback(file) {
-  try {
-    const data = JSON.parse(await file.text());
-    const incoming = Array.isArray(data) ? data : data.entries;
-    if (!Array.isArray(incoming)) throw new Error('no entries');
-    const list = localEntries();
-    const keys = new Set(list.map(entryKey));
-    let added = 0;
-    for (const e of incoming) if (e && Array.isArray(e.ids) && !keys.has(entryKey(e))) { list.push(e); keys.add(entryKey(e)); added++; }
-    saveLocal(list); rebuildModel(); renderLearned(); renderHistory();
-    toast(`Imported ${added} entr${added === 1 ? 'y' : 'ies'}`);
-  } catch { toast('That file is not a feedback export'); }
+// The Warpaints bottles a set needs, in swatch order, each with the swatches that use it.
+function warpaintsNeeded() {
+  const need = new Map();
+  const add = (p, use) => {
+    if (!need.has(p.code)) need.set(p.code, { paint: p, uses: [] });
+    need.get(p.code).uses.push(use);
+  };
+  current.ids.forEach((id, i) => {
+    const c = D.byId[id], label = roles()[i].label;
+    if (paintMode()) { add(c, label); return; }
+    add(c.matches.best[0].paint, label);
+    if (D.roles[i].tone === 'lit' && c.matches.fluoro && c.matches.fluoro.dE < 30) add(c.matches.fluoro.paint, label + ' (glow)');
+  });
+  return [...need.values()];
+}
+
+function tubesNeeded() {
+  const need = new Map();
+  current.ids.forEach((id, i) => {
+    const mx = mixFor(D.byId[id]);
+    if (!mx) return;
+    for (const [t, parts] of mx.items) {
+      if (!need.has(t.code)) need.set(t.code, { tube: t, uses: [] });
+      need.get(t.code).uses.push(`${roles()[i].label} ${parts}pt`);
+    }
+  });
+  return [...need.values()];
+}
+
+function shoppingText() {
+  const rule = '-'.repeat(60);
+  const out = [
+    current.name.toUpperCase(),
+    `${MODES[mode].label} · ${schemeById()[current.scheme].label}`,
+    `Link: ${location.href}`,
+    `Made with Neon Facade v${VERSION} on ${new Date().toISOString().slice(0, 10)}`,
+    '', rule, 'SWATCHES', rule,
+    ...paintList().split('\n').slice(3),
+  ];
+  if (shown('showWarpaints')) {
+    const wp = warpaintsNeeded();
+    out.push('', rule, `ARMY PAINTER WARPAINTS FANATIC TO BUY (${wp.length})`, rule);
+    for (const { paint: p, uses } of wp) {
+      const kind = p.kind === 'wash' ? 'Wash ' : '';
+      out.push(`[ ] ${p.code}  ${kind}${p.name}  ${p.hex.toUpperCase()}  for ${uses.join(', ')}`);
+    }
+  }
+  if (shown('showMix') && tubes.length) {
+    const tb = tubesNeeded();
+    out.push('', rule, `ROYAL & LANGNICKEL ESSENTIALS 120 ML TUBES TO BUY (${tb.length})`, rule);
+    for (const { tube: t, uses } of tb) {
+      out.push(`[ ] ${t.code}  ${t.name}  for ${uses.join(', ')}`);
+      const href = tubeLink(t);
+      if (href) out.push(`    ${href}`);
+    }
+    out.push('', 'Mix ratios are a starting point: mix the parts given, then adjust by eye.');
+  }
+  out.push('');
+  return out.join('\r\n');
+}
+
+function downloadList() {
+  const slug = current.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'paint-list';
+  download(`${slug}-paints.txt`, shoppingText(), 'text/plain;charset=utf-8');
+  toast('Paint list downloaded');
 }
 
 function paintList() {
@@ -357,17 +342,20 @@ function paintList() {
     current.ids.forEach((id, i) => {
       const c = D.byId[id];
       lines.push(`${roles()[i].label}: Warpaints Fanatic ${c.kind === 'wash' ? 'Wash ' : ''}${c.name} (${c.code}) ${c.hex.toUpperCase()}`);
-      const mx = mixFor(c);
+      const mx = shown('showMix') && mixFor(c);
       if (mx) lines.push(`  Essentials mix: ${recipeText(mx, true)} (ΔE ${mx.dE.toFixed(1)})`);
     });
     return lines.join('\n');
   }
   current.ids.forEach((id, i) => {
     const c = D.byId[id], m = c.matches.best[0];
-    let line = `${D.roles[i].label}: ${c.name} ${c.hex.toUpperCase()} -> Warpaints Fanatic ${m.paint.name} (${m.paint.code}, ΔE ${m.dE.toFixed(1)})`;
-    if (D.roles[i].tone === 'lit' && c.matches.fluoro && c.matches.fluoro.dE < 30) line += `, glow: ${c.matches.fluoro.paint.name} (${c.matches.fluoro.paint.code})`;
+    let line = `${D.roles[i].label}: ${c.name} ${c.hex.toUpperCase()}`;
+    if (shown('showWarpaints')) {
+      line += ` -> Warpaints Fanatic ${m.paint.name} (${m.paint.code}, ΔE ${m.dE.toFixed(1)})`;
+      if (D.roles[i].tone === 'lit' && c.matches.fluoro && c.matches.fluoro.dE < 30) line += `, glow: ${c.matches.fluoro.paint.name} (${c.matches.fluoro.paint.code})`;
+    }
     lines.push(line);
-    const mx = mixFor(c);
+    const mx = shown('showMix') && mixFor(c);
     if (mx) lines.push(`  Essentials mix: ${recipeText(mx, true)} (ΔE ${mx.dE.toFixed(1)})`);
   });
   return lines.join('\n');
@@ -382,33 +370,21 @@ function bind() {
   });
   $('#copyLink').addEventListener('click', () => copy(location.href, 'Link copied'));
   $('#copyList').addEventListener('click', () => copy(paintList(), 'Paint list copied'));
-  $('#saveRating').addEventListener('click', saveFeedback);
-  $('#exportFb').addEventListener('click', exportFeedback);
-  $('#importFb').addEventListener('change', e => { if (e.target.files[0]) importFeedback(e.target.files[0]); e.target.value = ''; });
-  $('#resetFb').addEventListener('click', () => {
-    if (confirm('Clear the feedback stored in this browser? Export first if you want to keep it.')) {
-      saveLocal([]); rebuildModel(); renderLearned(); renderHistory(); toast('Local feedback cleared');
-    }
-  });
-  $('#showMix').addEventListener('change', e => {
-    document.body.classList.toggle('hide-mix', !e.target.checked);
-    try { localStorage.setItem(MIX_PREF, e.target.checked ? 'on' : 'off'); } catch {}
-  });
+  $('#downloadList').addEventListener('click', downloadList);
+  for (const t of TOGGLES) {
+    $('#' + t.id).addEventListener('change', e => {
+      document.body.classList.toggle(t.cls, !e.target.checked);
+      try { localStorage.setItem(t.key, e.target.checked ? 'on' : 'off'); } catch {}
+    });
+  }
   $('#temp').addEventListener('input', e => { $('#tempVal').textContent = (+e.target.value).toFixed(1); });
-
-  $('#stars').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const n = +b.dataset.n; rating = rating === n ? 0 : n; renderStars();
-  });
 
   $('#swatches').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const slot = +b.closest('.swatch').dataset.slot;
     const act = b.dataset.act;
     if (act === 'lock') { locks[slot] = !locks[slot]; render(); }
-    else if (act === 'reroll') { const keep = votes.slice(); regenerate(true, slot); votes = keep.map((v, i) => (i === slot ? 0 : v)); render(); }
-    else if (act === 'up') { votes[slot] = votes[slot] === 1 ? 0 : 1; render(); }
-    else if (act === 'down') { votes[slot] = votes[slot] === -1 ? 0 : -1; render(); }
+    else if (act === 'reroll') regenerate(true, slot);
   });
 
   document.addEventListener('keydown', e => {

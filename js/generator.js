@@ -2,7 +2,6 @@
 import { hexToRgb, rgbToLab, labToLch, deltaE2000, hueDist, circularMean, hashStr, mulberry32 } from './color.js';
 
 const withColor = o => { const rgb = hexToRgb(o.hex); const lab = rgbToLab(rgb); return { ...o, rgb, lab, lch: labToLch(lab) }; };
-export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function prepare(raw) {
@@ -44,13 +43,6 @@ export function prepare(raw) {
   };
 }
 
-// Which slots form the pairings feedback learns from, per mode: [slotA, slotB, weight].
-export const PAIRS = {
-  cyber: [[3, 4, 1], [0, 3, 1], [0, 4, 0.5], [0, 1, 0.5]],
-  open: [[0, 3, 1], [0, 4, 1], [3, 4, 0.5], [0, 1, 0.5], [0, 2, 0.5]],
-  vehicle: [[0, 1, 1], [0, 4, 0.5], [0, 6, 0.5], [0, 3, 0.5], [0, 2, 0.5]],
-};
-export const modeOf = e => (e && e.mode) || 'cyber';
 
 export function matchPaints(c, paints) {
   const scored = paints.map(p => ({ paint: p, dE: deltaE2000(c.lab, p.lab) })).sort((a, b) => a.dE - b.dE);
@@ -68,32 +60,6 @@ export function matchQuality(dE) {
   return { tier: 4, label: 'Nearest available, mix or substitute' };
 }
 
-// ---------- learning from feedback ----------
-// Each entry: { ts, mode, ids:[one per slot], scheme, rating:0-5 (0 = none), votes:[-1|0|1 per slot], note, name }
-export function buildModel(entries, mode = 'cyber') {
-  const color = {}, pair = {}, scheme = {};
-  const add = (m, k, v) => { const e = m[k] || (m[k] = { s: 0, n: 0 }); e.s += v; e.n++; };
-  const pairs = PAIRS[mode] || PAIRS.cyber;
-  let count = 0;
-  for (const e of entries || []) {
-    if (!e || !Array.isArray(e.ids) || e.ids.length < 5 || modeOf(e) !== mode) continue;
-    count++;
-    const rated = e.rating >= 1 && e.rating <= 5;
-    const r = rated ? (e.rating - 3) / 2 : 0;
-    e.ids.forEach((id, i) => {
-      const v = (e.votes && e.votes[i]) || 0;
-      if (rated || v) add(color, id, r + v);
-    });
-    if (rated) {
-      for (const [i, j, w] of pairs) add(pair, pairKey(e.ids[i], e.ids[j]), r * w);
-      if (e.scheme) add(scheme, e.scheme, r);
-    }
-  }
-  const fin = (m, k) => Object.fromEntries(Object.entries(m).map(([id, { s, n }]) => [id, clamp(s / (n + k), -2, 2)]));
-  return { color: fin(color, 2), pair: fin(pair, 2), scheme: fin(scheme, 3), count };
-}
-
-export const emptyModel = () => ({ color: {}, pair: {}, scheme: {}, count: 0 });
 
 // ---------- scoring ----------
 function tintHue(mode, p, q) {
@@ -106,7 +72,7 @@ function tintHue(mode, p, q) {
   }
 }
 
-export function scorePalette(D, ids, scheme, model = emptyModel()) {
+export function scorePalette(D, ids, scheme) {
   const [f, st, a, p, q] = ids.map(id => D.byId[id]);
   let s = 0;
   const notes = [];
@@ -150,14 +116,6 @@ export function scorePalette(D, ids, scheme, model = emptyModel()) {
     s -= Math.max(0, best - 10) / 12 * 0.5;
   }
 
-  // 8. learned preferences
-  const fb = ids.reduce((t, id) => t + (model.color[id] || 0), 0) * 0.9
-    + (model.pair[pairKey(p.id, q.id)] || 0) * 1.5
-    + (model.pair[pairKey(f.id, p.id)] || 0)
-    + (model.pair[pairKey(f.id, q.id)] || 0) * 0.5
-    + (model.scheme[scheme.id] || 0);
-  s += fb;
-  if (Math.abs(fb) > 0.05) notes.push(`Feedback ${fb > 0 ? '+' : ''}${fb.toFixed(2)}`);
 
   return { score: s, notes };
 }
@@ -172,21 +130,21 @@ export function pickWeighted(items, wfn, rnd) {
 }
 
 // locked: array of 5 ids or nulls. temperature: low = safe, high = wild.
-export function generate(D, model = emptyModel(), opts = {}) {
+export function generate(D, opts = {}) {
   const rnd = opts.rng || Math.random;
   const locked = opts.locked || [null, null, null, null, null];
   const T = opts.temperature ?? 1;
   const scheme = opts.scheme
     ? D.schemeById[opts.scheme]
-    : pickWeighted(D.schemes, s => (s.weight ?? 1) * Math.exp((model.scheme[s.id] || 0) * 1.5), rnd);
+    : pickWeighted(D.schemes, s => s.weight ?? 1, rnd);
 
   const cands = [];
   for (let i = 0; i < 160; i++) {
     const ids = D.roles.map((role, slot) => locked[slot] ||
-      pickWeighted(D.pools[role.tone], c => Math.exp((model.color[c.id] || 0) * 1.0), rnd).id);
+      pickWeighted(D.pools[role.tone], () => 1, rnd).id);
     if (new Set(ids).size < 5) continue;
     if (opts.avoid && ids.join('.') === opts.avoid) continue;
-    const sc = scorePalette(D, ids, scheme, model);
+    const sc = scorePalette(D, ids, scheme);
     cands.push({ ids, ...sc });
   }
   if (!cands.length) return null;
@@ -217,7 +175,7 @@ function valuePartner(base, cand, dir) {
   return w;
 }
 
-export function scoreOpen(D, ids, scheme, model = emptyModel()) {
+export function scoreOpen(D, ids, scheme) {
   const [b, sh, hi, se, ac] = ids.map(id => D.byId[id]);
   let s = 0;
   const notes = [];
@@ -253,12 +211,6 @@ export function scoreOpen(D, ids, scheme, model = emptyModel()) {
   // a muddy highlight or a shade lighter than the base breaks the value ladder
   if (!(sh.lch.L < b.lch.L && b.lch.L < hi.lch.L)) s -= 3;
 
-  // learned preferences
-  const fb = ids.reduce((t, id) => t + (model.color[id] || 0), 0) * 0.9
-    + PAIRS.open.reduce((t, [i, j, w]) => t + (model.pair[pairKey(ids[i], ids[j])] || 0) * w, 0)
-    + (model.scheme[scheme.id] || 0);
-  s += fb;
-  if (Math.abs(fb) > 0.05) notes.push(`Feedback ${fb > 0 ? '+' : ''}${fb.toFixed(2)}`);
   return { score: s, notes };
 }
 
@@ -267,19 +219,18 @@ export function openPool(D, slot) {
   return D.paints.filter(p => kinds.includes(p.kind));
 }
 
-export function generateOpen(D, model = emptyModel(), opts = {}) {
+export function generateOpen(D, opts = {}) {
   const rnd = opts.rng || Math.random;
   const locked = opts.locked || [null, null, null, null, null];
   const T = opts.temperature ?? 1;
   const scheme = opts.scheme
     ? D.openSchemeById[opts.scheme]
-    : pickWeighted(D.openSchemes, s => (s.weight ?? 1) * Math.exp((model.scheme[s.id] || 0) * 1.5), rnd);
+    : pickWeighted(D.openSchemes, s => s.weight ?? 1, rnd);
   const pools = [0, 1, 2, 3, 4].map(i => openPool(D, i));
-  const like = p => Math.exp((model.color[p.id] || 0) * 1.0);
   const fit = (a, c, target) => (target == null ? 1 : Math.exp(hueFit(a, c, target, scheme.tol) / 2));
   const partner = (base, slot, dir) => {
     const pool = pools[slot].filter(p => p !== base);
-    let w = pool.map(p => valuePartner(base, p, dir) * like(p));
+    let w = pool.map(p => valuePartner(base, p, dir));
     if (!w.some(x => x > 0)) w = pool.map(p => ((p.lch.L - base.lch.L) * dir > 0 ? 1 / (1 + Math.abs(Math.abs(p.lch.L - base.lch.L) - 18)) : 0));
     if (!w.some(x => x > 0)) return pool[0];
     return pickWeighted(pool, (_, i) => w[i], rnd);
@@ -288,11 +239,11 @@ export function generateOpen(D, model = emptyModel(), opts = {}) {
   const cands = [];
   for (let i = 0; i < 160; i++) {
     const lk = slot => (locked[slot] ? D.byId[locked[slot]] : null);
-    const base = lk(0) || pickWeighted(pools[0], p => like(p) *
+    const base = lk(0) || pickWeighted(pools[0], p =>
       (scheme.baseMaxC != null ? Math.exp(-Math.max(0, p.lch.C - scheme.baseMaxC) / 6) : 1), rnd);
-    const sec = lk(3) || pickWeighted(pools[3], p => like(p) * fit(base, p, scheme.sec) *
+    const sec = lk(3) || pickWeighted(pools[3], p => fit(base, p, scheme.sec) *
       (scheme.secMaxC != null ? Math.exp(-Math.max(0, p.lch.C - scheme.secMaxC) / 6) : 1), rnd);
-    const acc = lk(4) || pickWeighted(pools[4], p => like(p) * fit(base, p, scheme.acc) *
+    const acc = lk(4) || pickWeighted(pools[4], p => fit(base, p, scheme.acc) *
       (scheme.accentKind ? (p.kind === scheme.accentKind ? 1 : 0.01) : 1) *
       (scheme.accentMinC != null ? Math.exp(-Math.max(0, scheme.accentMinC - p.lch.C) / 10) : 1), rnd);
     const sh = lk(1) || partner(base, 1, -1);
@@ -300,7 +251,7 @@ export function generateOpen(D, model = emptyModel(), opts = {}) {
     const ids = [base, sh, hi, sec, acc].map(p => p.id);
     if (new Set(ids).size < 5) continue;
     if (opts.avoid && ids.join('.') === opts.avoid) continue;
-    cands.push({ ids, ...scoreOpen(D, ids, scheme, model) });
+    cands.push({ ids, ...scoreOpen(D, ids, scheme) });
   }
   if (!cands.length) return null;
   const max = Math.max(...cands.map(c => c.score));
